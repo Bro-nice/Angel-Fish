@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'friendCode', 'avatarColor',
+        'bestDepth', 'bestDailyScore', 'dailyStreak', 'lastDailyDate',
+        'totalDives', 'krillionCount', 'achievements', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'friendCode', 'avatarColor',
+        'bestDepth', 'bestDailyScore', 'dailyStreak', 'lastDailyDate',
+        'totalDives', 'krillionCount', 'achievements', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+      && data.friendCode is string && data.friendCode.size() >= 6 && data.friendCode.size() <= 8 && data.friendCode.matches('^[A-Z0-9]+$')
+      && data.avatarColor is string && data.avatarColor.size() >= 4 && data.avatarColor.size() <= 16
+      && data.bestDepth is int && data.bestDepth >= 0 && data.bestDepth <= 200000
+      && data.bestDailyScore is int && data.bestDailyScore >= 0 && data.bestDailyScore <= 700
+      && data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000
+      && data.lastDailyDate is string && data.lastDailyDate.size() <= 16
+      && data.totalDives is int && data.totalDives >= 0 && data.totalDives <= 1000000
+      && data.krillionCount is int && data.krillionCount >= 0 && data.krillionCount <= 1000000
+      && data.achievements is list && data.achievements.size() <= 24
+      && (data.achievements.size() == 0 || (data.achievements[0] is string && data.achievements[0].size() <= 40))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+      && data.updatedAt == request.time;
+    }
+
+    function isValidFriendCode(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatarColor'])
+      && data.keys().hasOnly(['uid', 'displayName', 'avatarColor'])
+      && data.uid is string && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+      && data.avatarColor is string && data.avatarColor.size() >= 4 && data.avatarColor.size() <= 16;
+    }
+
+    function isValidDailyScore(data, entryId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'avatarColor', 'dateKey',
+        'score', 'depth', 'krillionHits', 'tiers', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'avatarColor', 'dateKey',
+        'score', 'depth', 'krillionHits', 'tiers', 'createdAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+      && data.avatarColor is string && data.avatarColor.size() >= 4 && data.avatarColor.size() <= 16
+      && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && entryId == (data.dateKey + '_' + request.auth.uid)
+      && data.score is int && data.score >= 0 && data.score <= 700
+      && data.depth is int && data.depth == (data.score * 10)
+      && data.krillionHits is int && data.krillionHits >= 0 && data.krillionHits <= 7
+      && data.tiers is list && data.tiers.size() == 7
+      && data.tiers[0] is string && data.tiers[0].size() <= 24
+      && data.createdAt == request.time;
+    }
+
+    function isValidFriendLink(data) {
+      return data.keys().hasAll([
+        'users', 'senderId', 'receiverId', 'senderName', 'receiverName', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'users', 'senderId', 'receiverId', 'senderName', 'receiverName', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.users is list && data.users.size() == 2
+      && data.users[0] is string && data.users[1] is string
+      && data.users[0] != data.users[1]
+      && data.senderId is string && data.senderId in data.users
+      && data.receiverId is string && data.receiverId in data.users
+      && data.senderId != data.receiverId
+      && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 24
+      && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 24
+      && data.status in ['pending', 'accepted']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidChallenge(data) {
+      return data.keys().hasAll([
+        'creatorId', 'creatorName', 'targetId', 'mode', 'seedKey',
+        'creatorScore', 'creatorDepth', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'creatorId', 'creatorName', 'targetId', 'mode', 'seedKey',
+        'creatorScore', 'creatorDepth', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 24
+      && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+      && data.mode in ['daily', 'themed', 'party']
+      && data.seedKey is string && data.seedKey.size() >= 1 && data.seedKey.size() <= 48
+      && data.creatorScore is int && data.creatorScore >= 0 && data.creatorScore <= 700
+      && data.creatorDepth is int && data.creatorDepth >= 0 && data.creatorDepth <= 7000
+      && data.status in ['open', 'completed']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Public profiles (no list scraping; individual get only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().friendCode == existing().friendCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarColor', 'bestDepth', 'bestDailyScore',
+          'dailyStreak', 'lastDailyDate', 'totalDives', 'krillionCount',
+          'achievements', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get, list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isValidPrivateInfo(incoming(), userId);
+        allow delete: if false;
+      }
+    }
+
+    // Exact-match Friend Code directory (O(1) lookup, no listing)
+    match /friendCodes/{code} {
+      allow get: if isValidId(code) && code.matches('^[A-Z0-9]{6,8}$') && isSignedIn();
+      allow list: if false;
+      allow create: if isValidId(code)
+        && code.matches('^[A-Z0-9]{6,8}$')
+        && isVerified()
+        && isValidFriendCode(incoming());
+      allow update: if isValidId(code)
+        && code.matches('^[A-Z0-9]{6,8}$')
+        && isVerified()
+        && isValidFriendCode(incoming())
+        && existing().uid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Daily Challenge global leaderboard (1 immutable entry per user per UTC day)
+    match /dailyScores/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.dateKey is string;
+      allow create: if isValidId(entryId)
+        && isVerified()
+        && isValidDailyScore(incoming(), entryId)
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    // Friend connections
+    match /friendLinks/{linkId} {
+      allow get: if isValidId(linkId) && isSignedIn() && request.auth.uid in existing().users;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.users;
+      allow create: if isValidId(linkId)
+        && isVerified()
+        && isValidFriendLink(incoming())
+        && incoming().senderId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().receiverId));
+      allow update: if isValidId(linkId)
+        && isVerified()
+        && isValidFriendLink(incoming())
+        && request.auth.uid == existing().receiverId
+        && existing().status == 'pending'
+        && incoming().status == 'accepted'
+        && incoming().users == existing().users
+        && incoming().senderId == existing().senderId
+        && incoming().receiverId == existing().receiverId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(linkId) && isVerified() && request.auth.uid in existing().users;
+    }
+
+    // Friend challenge invitations
+    match /challenges/{challengeId} {
+      allow get: if isValidId(challengeId)
+        && isSignedIn()
+        && (request.auth.uid == existing().creatorId || request.auth.uid == existing().targetId);
+      allow list: if isSignedIn()
+        && (resource.data.creatorId == request.auth.uid || resource.data.targetId == request.auth.uid);
+      allow create: if isValidId(challengeId)
+        && isVerified()
+        && isValidChallenge(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().targetId));
+      allow update: if isValidId(challengeId)
+        && isVerified()
+        && isValidChallenge(incoming())
+        && existing().status == 'open'
+        && incoming().status == 'completed'
+        && (request.auth.uid == existing().targetId || request.auth.uid == existing().creatorId)
+        && incoming().creatorId == existing().creatorId
+        && incoming().targetId == existing().targetId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(challengeId) && isVerified() && request.auth.uid == existing().creatorId;
+    }
+
+    // Startup connection validation check doc
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Abyssal — Deep-Sea Rarity Trivia",
+  "description": "Dive into the ocean abyss by finding rare, obscure, and creative answers to open-ended trivia prompts before time runs out.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

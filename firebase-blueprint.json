@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public diver profile with career trivia statistics, streaks, and achievements (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "friendCode": { "type": "string", "minLength": 6, "maxLength": 8, "pattern": "^[A-Z0-9]+$" },
+        "avatarColor": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "bestDepth": { "type": "number" },
+        "bestDailyScore": { "type": "number" },
+        "dailyStreak": { "type": "number" },
+        "lastDailyDate": { "type": "string", "maxLength": 16 },
+        "totalDives": { "type": "number" },
+        "krillionCount": { "type": "number" },
+        "achievements": { "type": "array", "description": "Unlocked achievement IDs (max 24)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "friendCode",
+        "avatarColor",
+        "bestDepth",
+        "bestDailyScore",
+        "dailyStreak",
+        "lastDailyDate",
+        "totalDives",
+        "krillionCount",
+        "achievements",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Private user settings and email metadata isolated from public profiles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "DailyScore": {
+      "title": "DailyScore",
+      "description": "Verified official Daily Challenge score entry (one per user per UTC day).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarColor": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "score": { "type": "number" },
+        "depth": { "type": "number" },
+        "krillionHits": { "type": "number" },
+        "tiers": { "type": "array", "description": "7 rarity tier names for the daily prompts." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarColor", "dateKey", "score", "depth", "krillionHits", "tiers", "createdAt"]
+    },
+    "FriendLink": {
+      "title": "FriendLink",
+      "description": "Bidirectional friend connection or pending request between two users.",
+      "type": "object",
+      "properties": {
+        "users": { "type": "array", "description": "Sorted pair of 2 user UIDs." },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "receiverId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["users", "senderId", "receiverId", "senderName", "receiverName", "status", "createdAt", "updatedAt"]
+    },
+    "ChallengeInvite": {
+      "title": "ChallengeInvite",
+      "description": "Direct challenge invitation sent to a friend with seed and score to beat.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["daily", "themed", "party"] },
+        "seedKey": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "creatorScore": { "type": "number" },
+        "creatorDepth": { "type": "number" },
+        "status": { "type": "string", "enum": ["open", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creatorId", "creatorName", "targetId", "mode", "seedKey", "creatorScore", "creatorDepth", "status", "createdAt", "updatedAt"]
+    },
+    "FriendCode": {
+      "title": "FriendCode",
+      "description": "Exact-match friend code directory entry mapping 6-char code to public diver UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "avatarColor": { "type": "string", "minLength": 4, "maxLength": 16 }
+      },
+      "required": ["uid", "displayName", "avatarColor"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public player profile and career dive stats."
+    },
+    "/friendCodes/{code}": {
+      "schema": { "$ref": "#/entities/FriendCode" },
+      "description": "Exact-match lookup directory for adding friends without listing users."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private user metadata accessible only to the owning user."
+    },
+    "/dailyScores/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyScore" },
+      "description": "Global Daily Challenge leaderboard entries keyed by {dateKey}_{uid}."
+    },
+    "/friendLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/FriendLink" },
+      "description": "Friend connections and requests keyed by sorted {uidA}_{uidB}."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeInvite" },
+      "description": "Friend challenge invitations."
+    }
+  }
+}
