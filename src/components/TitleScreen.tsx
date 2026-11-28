@@ -2,6 +2,7 @@ import {
   Archive,
   BookOpen,
   Compass,
+  Download,
   Flame,
   Infinity as InfinityIcon,
   Layers,
@@ -144,6 +145,16 @@ export function TitleScreen({
             <span className="hidden sm:inline">Logbook</span>
           </button>
 
+          <a
+            href="/angelfish.html"
+            download="angelfish.html"
+            title="Download standalone HTML website version"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-[#081A2D]/92 border border-sky-400/25 text-xs font-medium text-slate-200 hover:border-cyan-300/50 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-300" />
+            <span className="hidden sm:inline">HTML</span>
+          </a>
+
           <button
             type="button"
             onClick={onToggleQuality}
@@ -173,7 +184,7 @@ export function TitleScreen({
             <PelagiaLogoMark className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 animate-float-slow" />
             <div>
               <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-none">
-                PELAGIA
+                ANGEL FISH
               </h1>
               <p className="text-sm text-cyan-200/85 mt-1.5 font-medium">
                 Obscure answers sink deeper. Common ones float.

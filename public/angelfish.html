@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040B14" />
+  <title>Angel Fish — Deep-Sea Rarity Trivia</title>
+  <meta name="description" content="Dive into the ocean abyss by finding rare, obscure, and creative answers to open-ended trivia prompts before time runs out." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Syne', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --bg: #040b14;
+      --panel: rgba(6, 19, 34, 0.92);
+      --border: rgba(56, 189, 248, 0.22);
+      --cyan: #22d3ee;
+      --amber: #facc15;
+      --rose: #fb7185;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f1f5f9; font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased; user-select: none;
+    }
+    #ocean-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+    }
+    .app-layer {
+      position: relative; z-index: 10; height: 100dvh; width: 100%;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 16px 20px; pointer-events: none;
+    }
+    .pointer-auto { pointer-events: auto; }
+    .hidden { display: none !important; }
+    .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .stat-strip {
+      display: flex; align-items: center; gap: 10px; font-size: 13px; color: #cbd5e1; font-weight: 500;
+    }
+    .btn-row { display: flex; align-items: center; gap: 8px; }
+    button, .btn-link {
+      font-family: inherit; border: 1px solid var(--border); background: rgba(8, 26, 45, 0.9);
+      color: #e2e8f0; border-radius: 10px; min-height: 40px; padding: 8px 13px;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: all 150ms ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+    }
+    button:hover, .btn-link:hover { border-color: rgba(34, 211, 238, 0.55); color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      width: 100%; min-height: 48px; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, #22d3ee, #38bdf8); color: #04101e;
+      font-family: var(--font-display); font-size: 15px; font-weight: 800; letter-spacing: 0.01em;
+      box-shadow: 0 10px 26px rgba(34, 211, 238, 0.22);
+    }
+    .btn-primary:hover { filter: brightness(1.07); color: #04101e; }
+    .center-stage {
+      flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px 0;
+    }
+    .center-stage.title-align { justify-content: flex-end; padding-right: clamp(0px, 5vw, 64px); }
+    .center-stage.hud-align { padding-right: 0; }
+    @media (min-width: 768px) {
+      .center-stage.hud-align { padding-right: 204px; }
+    }
+    @media (max-width: 900px) {
+      .center-stage.title-align { justify-content: center; padding-right: 0; }
+    }
+    .card {
+      width: 100%; max-width: 540px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 20px; padding: 26px; box-shadow: 0 24px 60px rgba(2, 6, 17, 0.72);
+    }
+    .brand-row { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+    .brand-title { font-family: var(--font-display); font-size: clamp(28px, 5vw, 42px); font-weight: 800; margin: 0; line-height: 1; color: #fff; }
+    .brand-sub { margin: 6px 0 0; font-size: 13.5px; color: rgba(165, 243, 252, 0.85); }
+    .mode-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px;
+      background: rgba(4, 11, 20, 0.85); border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 12px; margin-bottom: 18px;
+    }
+    .mode-tab {
+      border: none; background: transparent; color: #94a3b8; min-height: 40px; border-radius: 9px;
+      font-size: 12px; font-weight: 600; padding: 6px 4px;
+    }
+    .mode-tab.active { background: var(--cyan); color: #04101e; }
+    .mode-panel { min-height: 118px; margin-bottom: 18px; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      min-height: 32px; padding: 5px 10px; font-size: 11.5px; border-radius: 8px;
+      background: rgba(255,255,255,0.05); border: 1px solid transparent; color: #cbd5e1;
+    }
+    .chip.active { background: rgba(56, 189, 248, 0.2); border-color: rgba(34, 211, 238, 0.5); color: #cffafe; }
+    .hud-pill {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 8px 14px; display: flex; align-items: center; gap: 14px;
+    }
+    .prompt-cat { font-size: 12px; color: var(--cyan); font-weight: 600; margin-bottom: 6px; }
+    .prompt-title { font-family: var(--font-display); font-size: clamp(20px, 3.2vw, 26px); font-weight: 700; margin: 0 0 18px; line-height: 1.25; color: #fff; }
+    .input-row { display: flex; gap: 8px; }
+    .answer-input {
+      flex: 1; min-width: 0; min-height: 48px; padding: 10px 15px; border-radius: 12px;
+      background: #040b14; border: 1px solid rgba(56, 189, 248, 0.35); color: #fff; font-size: 16px;
+      outline: none; font-family: inherit;
+    }
+    .answer-input:focus { border-color: var(--cyan); }
+    .answer-input.shake { border-color: var(--rose); transform: translateX(-5px); transition: transform 120ms; }
+    .submit-btn {
+      min-height: 48px; padding: 0 20px; border: none; border-radius: 12px;
+      background: var(--cyan); color: #04101e; font-family: var(--font-display); font-weight: 800; font-size: 14px;
+    }
+    .spectrum-track {
+      height: 10px; width: 100%; border-radius: 999px; background: #040b14;
+      border: 1px solid rgba(255,255,255,0.1); overflow: hidden; margin: 6px 0 14px;
+    }
+    .spectrum-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #cbd5e1, #22d3ee, #facc15); transition: width 450ms ease;
+    }
+    /* Desktop Right Depth Gauge Overlay */
+    .depth-gauge {
+      position: fixed; right: 16px; top: 82px; bottom: 56px; width: 184px; z-index: 20;
+      background: rgba(5, 18, 33, 0.88); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none;
+    }
+    .gauge-track-wrap { position: relative; flex: 1; margin: 12px 4px; }
+    .gauge-track {
+      position: absolute; right: 6px; top: 0; bottom: 0; width: 8px; border-radius: 999px;
+      background: #030a14; border: 1px solid rgba(255,255,255,0.1); overflow: hidden;
+    }
+    .gauge-fill {
+      width: 100%; border-radius: 999px; transition: height 650ms ease-out;
+      background: linear-gradient(180deg, #38bdf8 0%, #22d3ee 35%, #818cf8 65%, #facc15 100%);
+    }
+    .gauge-marker {
+      position: absolute; left: 0; right: 0; transform: translateY(-50%);
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px; text-align: right;
+    }
+    .gauge-needle {
+      position: absolute; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 6px;
+      transition: top 650ms ease-out;
+    }
+    .needle-dot {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mobile-gauge {
+      display: none; position: fixed; left: 14px; right: 14px; top: 68px; z-index: 20;
+      background: rgba(5, 18, 33, 0.88); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 12px; pointer-events: none;
+    }
+    @media (max-width: 767px) {
+      .depth-gauge { display: none !important; }
+      .mobile-gauge.active { display: block; }
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 40; background: rgba(2, 8, 18, 0.84);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      width: 100%; max-width: 560px; max-height: 88dvh; display: flex; flex-direction: column;
+      background: #061322; border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 20px; overflow: hidden;
+    }
+    .modal-body { flex: 1; overflow-y: auto; padding: 20px 24px; }
+    .row-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 13px;
+    }
+    .hint-line { text-align: center; font-size: 11.5px; color: rgba(148, 163, 184, 0.8); }
+  </style>
+</head>
+<body>
+  <canvas id="ocean-canvas" aria-hidden="true"></canvas>
+
+  <!-- Desktop Depth Gauge Overlay -->
+  <aside id="desktop-gauge" class="depth-gauge hidden" aria-label="Ocean Depth Gauge">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:8px;">
+      <span style="font-size:11px;color:#94a3b8;font-weight:600;">Depth Gauge</span>
+      <span id="dg-depth" class="mono" style="font-size:14px;font-weight:700;color:#22d3ee;">0m</span>
+    </div>
+    <div class="gauge-track-wrap" id="dg-track-wrap">
+      <div class="gauge-track"><div id="dg-fill" class="gauge-fill" style="height:0%;"></div></div>
+      <div id="dg-markers"></div>
+      <div id="dg-needle" class="gauge-needle" style="top:0%;">
+        <span id="dg-gain" class="mono hidden" style="font-size:10px;font-weight:700;color:#fde047;background:#040b14;border:1px solid rgba(250,204,21,0.4);padding:2px 5px;border-radius:5px;"></span>
+        <div id="dg-dot" class="needle-dot" style="background:#38bdf8;"><div style="width:6px;height:6px;border-radius:50%;background:#04101e;"></div></div>
+      </div>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;text-align:right;">
+      <div id="dg-zone" style="font-size:11px;font-weight:700;color:#38bdf8;">Sunlight Zone</div>
+      <div id="dg-sub" style="font-size:10px;color:#94a3b8;">0m · Reef Shelf</div>
+    </div>
+  </aside>
+
+  <!-- Mobile Depth Gauge -->
+  <div id="mobile-gauge" class="mobile-gauge">
+    <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px;">
+      <span id="mg-zone" style="font-weight:700;color:#38bdf8;">Sunlight Zone</span>
+      <span id="mg-depth" class="mono" style="color:#cbd5e1;">0m / 7,000m</span>
+    </div>
+    <div style="height:7px;background:#030a14;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);">
+      <div id="mg-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#22d3ee,#818cf8,#facc15);transition:width 650ms ease;"></div>
+    </div>
+  </div>
+
+  <!-- TITLE SCREEN -->
+  <div id="screen-title" class="app-layer">
+    <div class="topbar pointer-auto">
+      <div class="stat-strip">
+        <span id="stat-best" class="mono" style="color:#22d3ee;">Best 0m</span>
+        <span>·</span>
+        <span id="stat-streak" class="mono">0d Streak</span>
+        <span>·</span>
+        <span id="stat-dives" class="mono">0 Dives</span>
+      </div>
+      <div class="btn-row">
+        <button id="btn-logbook" type="button">Logbook</button>
+        <button id="btn-mute-title" type="button">Sound: On</button>
+      </div>
+    </div>
+
+    <div class="center-stage title-align">
+      <div class="card pointer-auto">
+        <div class="brand-row">
+          <svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" fill="#061A2E" stroke="#22D3EE" stroke-width="2.5" />
+            <rect x="27" y="19" width="10" height="7" rx="2.5" fill="#0E7490" stroke="#7DD3FC" stroke-width="1.5" />
+            <ellipse cx="32" cy="33" rx="17" ry="9" fill="#BAE6FD" />
+            <circle cx="39" cy="33" r="4" fill="#FACC15" stroke="#082F49" stroke-width="1.5" />
+            <circle cx="26" cy="33" r="2.2" fill="#082F49" />
+          </svg>
+          <div>
+            <h1 class="brand-title">ANGEL FISH</h1>
+            <p class="brand-sub">Obscure answers sink deeper. Common ones float.</p>
+          </div>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-mode="daily" type="button">Daily</button>
+          <button class="mode-tab" data-mode="endless" type="button">Unlimited</button>
+          <button class="mode-tab" data-mode="archive" type="button">Archive</button>
+          <button class="mode-tab" data-mode="themed" type="button">Themed</button>
+        </div>
+
+        <div id="mode-panel" class="mode-panel"></div>
+
+        <button id="btn-start" class="btn-primary" type="button">Start Daily Dive</button>
+      </div>
+    </div>
+
+    <div class="hint-line">Type answer · Enter Submit · Tab Fix spelling · Esc Surface</div>
+  </div>
+
+  <!-- GAMEPLAY HUD -->
+  <div id="screen-game" class="app-layer hidden">
+    <div class="topbar pointer-auto">
+      <div class="hud-pill">
+        <div>
+          <div id="hud-zone" style="font-size:11px;font-weight:600;color:#38bdf8;">Sunlight Zone</div>
+          <div id="hud-depth" class="mono" style="font-size:20px;font-weight:700;color:#fff;line-height:1.1;">0m</div>
+        </div>
+        <div style="border-left:1px solid rgba(255,255,255,0.12);padding-left:12px;">
+          <div style="font-size:11px;color:#94a3b8;">Score</div>
+          <div id="hud-score" class="mono" style="font-size:16px;font-weight:700;color:#facc15;">0</div>
+        </div>
+      </div>
+
+      <div id="hud-progress-pill" class="hud-pill">
+        <span id="hud-progress-text" class="mono" style="font-size:13px;font-weight:700;">1 / 7</span>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-mute-game" type="button">Sound: On</button>
+        <button id="btn-quit" type="button">Surface</button>
+      </div>
+    </div>
+
+    <div class="center-stage hud-align">
+      <!-- Preview Card -->
+      <div id="card-preview" class="card pointer-auto hidden" style="text-align:center;">
+        <div id="prev-meta" class="prompt-cat">Category · Input opens in 3s</div>
+        <h2 id="prev-prompt" class="prompt-title">Prompt</h2>
+        <button id="btn-skip-preview" type="button" style="background:rgba(34,211,238,0.16);border-color:rgba(34,211,238,0.45);color:#a5f3fc;padding:10px 22px;">Answer Now</button>
+      </div>
+
+      <!-- Active Prompt Card -->
+      <div id="card-active" class="card pointer-auto hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
+          <div>
+            <div id="act-cat" class="prompt-cat">Category</div>
+            <h2 id="act-prompt" class="prompt-title" style="margin-bottom:14px;">Prompt</h2>
+          </div>
+          <div id="act-timer" class="mono" style="min-width:54px;height:54px;border-radius:50%;border:3px solid #22d3ee;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;">25s</div>
+        </div>
+        <form id="answer-form" class="input-row">
+          <input id="answer-input" class="answer-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type an obscure valid answer..." />
+          <button id="btn-submit" class="submit-btn" type="submit">Submit</button>
+        </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;min-height:28px;font-size:12px;">
+          <div id="act-feedback" style="color:#94a3b8;">Rarer answers drop up to 1,000m (100 pts)</div>
+          <button id="btn-skip-round" type="button" style="border:none;background:transparent;color:#94a3b8;min-height:30px;padding:4px 8px;">Skip</button>
+        </div>
+      </div>
+
+      <!-- Result Card -->
+      <div id="card-result" class="card pointer-auto hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;">
+          <div>
+            <div id="res-tier" style="font-size:12px;font-weight:700;margin-bottom:4px;">Tier</div>
+            <h3 id="res-title" class="font-display" style="font-size:26px;margin:0;color:#fff;">Answer</h3>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div id="res-meters" class="mono" style="font-size:24px;font-weight:700;color:#22d3ee;">+0m</div>
+            <div id="res-pts" class="mono" style="font-size:12px;color:#94a3b8;">+0 pts</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:14px;">
+          <span>Plankton (10)</span><span>Schooler (30)</span><span>Rare (60)</span><span>Krillion (100)</span>
+        </div>
+        <div class="spectrum-track"><div id="res-meter-bar" class="spectrum-fill" style="width:0%;"></div></div>
+        <p id="res-fact" style="font-size:13.5px;color:#e2e8f0;line-height:1.5;margin:0 0 14px;"></p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid rgba(255,255,255,0.1);padding-top:12px;margin-bottom:16px;font-size:12px;">
+          <div><div style="color:#94a3b8;">Plankton (Common)</div><div id="res-surf" style="font-weight:600;color:#e2e8f0;margin-top:2px;"></div></div>
+          <div><div style="color:#fde047;">One in a Krillion</div><div id="res-kril" style="font-weight:600;color:#fef08a;margin-top:2px;"></div></div>
+        </div>
+        <button id="btn-next" class="btn-primary" type="button">Next Prompt</button>
+      </div>
+    </div>
+
+    <div class="hint-line">Enter Submit · Tab Fix spelling · Esc Surface</div>
+  </div>
+
+  <!-- SUMMARY MODAL -->
+  <div id="modal-summary" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="padding:22px 24px 16px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div id="sum-sub" style="font-size:12px;font-weight:700;color:#22d3ee;margin-bottom:4px;">Dive Complete</div>
+          <h2 id="sum-depth" class="font-display mono" style="font-size:34px;margin:0;color:#fff;">0m</h2>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;color:#94a3b8;">Score</div>
+          <div id="sum-score" class="mono" style="font-size:22px;font-weight:700;color:#facc15;">0</div>
+        </div>
+      </div>
+      <div id="sum-body" class="modal-body"></div>
+      <div style="padding:16px 24px;border-top:1px solid rgba(255,255,255,0.1);display:flex;gap:10px;">
+        <button id="btn-share" type="button" style="flex:1;">Share</button>
+        <button id="btn-sum-surface" type="button" style="flex:1;">Surface</button>
+        <button id="btn-sum-again" class="btn-primary" type="button" style="flex:1.5;">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGBOOK MODAL -->
+  <div id="modal-logbook" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="padding:18px 24px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h2 class="font-display" style="font-size:20px;margin:0;color:#fff;">Dive Logbook</h2>
+          <div style="font-size:12px;color:#94a3b8;">Saved locally in your browser</div>
+        </div>
+        <button id="btn-close-logbook" type="button">Close</button>
+      </div>
+      <div id="logbook-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // Full curated Angel Fish / Krillion prompt bank
+    const PROMPT_BANK = [{"id":"south-america","prompt":"Name a country in South America","category":"Geography","themeGroup":"geography","hint":"Think of the smaller northern coastal nations or landlocked states.","surfaceExample":"Brazil","abyssalExample":"Suriname","answers":[{"name":"Brazil","aliases":["brasil"],"score":10,"tier":"Plankton","fact":"Largest nation in South America, covering nearly half the continent."},{"name":"Argentina","score":10,"tier":"Plankton","fact":"Home to the southern Andes and Patagonia."},{"name":"Colombia","score":30,"tier":"Schooler","fact":"The only South American country with both Pacific and Caribbean coasts."},{"name":"Peru","score":30,"tier":"Schooler","fact":"Center of the Inca Empire and home to Machu Picchu."},{"name":"Chile","score":30,"tier":"Schooler","fact":"Stretches over 4,300 km along the Pacific coast."},{"name":"Venezuela","score":30,"tier":"Schooler","fact":"Home to Angel Falls, the world's highest uninterrupted waterfall."},{"name":"Ecuador","score":30,"tier":"Schooler","fact":"Named after the equator, which runs straight through the country."},{"name":"Bolivia","score":60,"tier":"Rare","fact":"Shares Lake Titicaca and has two capital cities: Sucre and La Paz."},{"name":"Uruguay","score":60,"tier":"Rare","fact":"Hosted and won the very first FIFA World Cup in 1930."},{"name":"Paraguay","score":60,"tier":"Rare","fact":"One of only two landlocked countries in South America."},{"name":"Guyana","score":85,"tier":"Deep Cut","fact":"The only South American nation where English is the official language."},{"name":"Suriname","score":100,"tier":"One in a Krillion","fact":"The smallest sovereign state in South America, where Dutch is official."},{"name":"French Guiana","score":15,"tier":"Too Clever","fact":"Too Clever pick—technically an overseas department of France!"}]},{"id":"web-browser","prompt":"Name a web browser","category":"Technology","themeGroup":"science","hint":"Consider privacy-focused, retro, or terminal-based browsers.","surfaceExample":"Google Chrome","abyssalExample":"Lynx","answers":[{"name":"Google Chrome","aliases":["chrome"],"score":10,"tier":"Plankton"},{"name":"Safari","aliases":["apple safari"],"score":10,"tier":"Plankton"},{"name":"Mozilla Firefox","aliases":["firefox"],"score":10,"tier":"Plankton"},{"name":"Microsoft Edge","aliases":["edge"],"score":10,"tier":"Plankton"},{"name":"Internet Explorer","aliases":["ie"],"score":15,"tier":"Too Clever"},{"name":"Opera","aliases":["opera gx"],"score":30,"tier":"Schooler"},{"name":"Brave","aliases":["brave browser"],"score":30,"tier":"Schooler"},{"name":"DuckDuckGo","aliases":["duckduckgo browser"],"score":15,"tier":"Too Clever"},{"name":"Tor Browser","aliases":["tor"],"score":60,"tier":"Rare"},{"name":"Vivaldi","score":85,"tier":"Deep Cut"},{"name":"Arc","aliases":["arc browser"],"score":60,"tier":"Rare"},{"name":"Netscape Navigator","aliases":["netscape"],"score":60,"tier":"Rare"},{"name":"Samsung Internet","score":60,"tier":"Rare"},{"name":"UC Browser","score":85,"tier":"Deep Cut"},{"name":"Zen Browser","score":85,"tier":"Deep Cut"},{"name":"Orion","aliases":["orion browser"],"score":85,"tier":"Deep Cut"},{"name":"Ladybird","score":100,"tier":"One in a Krillion"},{"name":"Midori","score":100,"tier":"One in a Krillion"},{"name":"Konqueror","score":100,"tier":"One in a Krillion"},{"name":"Lynx","score":100,"tier":"One in a Krillion","fact":"Text-only terminal web browser dating back to 1992."},{"name":"Dillo","score":100,"tier":"One in a Krillion"},{"name":"Mosaic","aliases":["ncsa mosaic"],"score":85,"tier":"Deep Cut"},{"name":"Chromium","score":30,"tier":"Schooler"},{"name":"Yandex Browser","aliases":["yandex"],"score":60,"tier":"Rare"},{"name":"Waterfox","score":85,"tier":"Deep Cut"},{"name":"Pale Moon","score":85,"tier":"Deep Cut"},{"name":"Epiphany","aliases":["gnome web"],"score":100,"tier":"One in a Krillion"},{"name":"Qutebrowser","score":100,"tier":"One in a Krillion"},{"name":"Floorp","score":100,"tier":"One in a Krillion"},{"name":"Maxthon","score":85,"tier":"Deep Cut"},{"name":"Camino","score":100,"tier":"One in a Krillion"},{"name":"Links","score":100,"tier":"One in a Krillion"}]},{"id":"moons-solar-system","prompt":"Name a natural moon in our Solar System (excluding Earth's Moon)","category":"Space","themeGroup":"science","hint":"Jupiter and Saturn alone have over 200 moons—think beyond Titan and Europa.","surfaceExample":"Titan","abyssalExample":"Hyperion","answers":[{"name":"Titan","score":10,"tier":"Plankton"},{"name":"Europa","score":10,"tier":"Plankton"},{"name":"Io","score":15,"tier":"Too Clever"},{"name":"Phobos","score":30,"tier":"Schooler"},{"name":"Deimos","score":30,"tier":"Schooler"},{"name":"Ganymede","score":30,"tier":"Schooler"},{"name":"Callisto","score":30,"tier":"Schooler"},{"name":"Enceladus","score":60,"tier":"Rare"},{"name":"Triton","score":60,"tier":"Rare"},{"name":"Charon","score":60,"tier":"Rare"},{"name":"Mimas","score":60,"tier":"Rare"},{"name":"Iapetus","score":85,"tier":"Deep Cut"},{"name":"Rhea","score":85,"tier":"Deep Cut"},{"name":"Dione","score":85,"tier":"Deep Cut"},{"name":"Tethys","score":85,"tier":"Deep Cut"},{"name":"Oberon","score":85,"tier":"Deep Cut"},{"name":"Miranda","score":85,"tier":"Deep Cut"},{"name":"Titania","score":85,"tier":"Deep Cut"},{"name":"Ariel","score":85,"tier":"Deep Cut"},{"name":"Umbriel","score":85,"tier":"Deep Cut"},{"name":"Hyperion","score":100,"tier":"One in a Krillion"},{"name":"Phoebe","score":85,"tier":"Deep Cut"},{"name":"Amalthea","score":100,"tier":"One in a Krillion"},{"name":"Nereid","score":100,"tier":"One in a Krillion"},{"name":"Proteus","score":85,"tier":"Deep Cut"},{"name":"Nix","score":85,"tier":"Deep Cut"},{"name":"Hydra","score":85,"tier":"Deep Cut"},{"name":"Styx","score":100,"tier":"One in a Krillion"},{"name":"Kerberos","score":100,"tier":"One in a Krillion"},{"name":"Pan","score":100,"tier":"One in a Krillion"},{"name":"Atlas","score":100,"tier":"One in a Krillion"},{"name":"Prometheus","score":100,"tier":"One in a Krillion"},{"name":"Pandora","score":85,"tier":"Deep Cut"},{"name":"Janus","score":100,"tier":"One in a Krillion"},{"name":"Epimetheus","score":100,"tier":"One in a Krillion"},{"name":"Dysnomia","score":100,"tier":"One in a Krillion"},{"name":"Hi'iaka","aliases":["hiiaka"],"score":100,"tier":"One in a Krillion"},{"name":"Namaka","score":100,"tier":"One in a Krillion"},{"name":"Larissa","score":100,"tier":"One in a Krillion"},{"name":"Despina","score":100,"tier":"One in a Krillion"},{"name":"Galatea","score":100,"tier":"One in a Krillion"},{"name":"Puck","score":100,"tier":"One in a Krillion"},{"name":"Cordelia","score":100,"tier":"One in a Krillion"},{"name":"Ophelia","score":100,"tier":"One in a Krillion"},{"name":"Himalia","score":100,"tier":"One in a Krillion"},{"name":"Thebe","score":100,"tier":"One in a Krillion"},{"name":"Metis","score":100,"tier":"One in a Krillion"},{"name":"Adrastea","score":100,"tier":"One in a Krillion"}]},{"id":"deep-sea-creatures","prompt":"Name a deep-sea creature","category":"Marine Biology","themeGroup":"animals","hint":"Think below 1,000 meters: ghostly octopuses, gelatinous worms, or ancient sharks.","surfaceExample":"Anglerfish","abyssalExample":"Barreleye","answers":[{"name":"Anglerfish","aliases":["angler fish","angler"],"score":10,"tier":"Plankton"},{"name":"Giant Squid","aliases":["architeuthis"],"score":10,"tier":"Plankton"},{"name":"Blobfish","score":15,"tier":"Too Clever"},{"name":"Vampire Squid","score":30,"tier":"Schooler"},{"name":"Goblin Shark","score":30,"tier":"Schooler"},{"name":"Oarfish","score":60,"tier":"Rare"},{"name":"Dumbo Octopus","score":30,"tier":"Schooler"},{"name":"Colossal Squid","score":30,"tier":"Schooler"},{"name":"Gulper Eel","aliases":["pelican eel"],"score":60,"tier":"Rare"},{"name":"Coelacanth","score":60,"tier":"Rare"},{"name":"Nautilus","aliases":["chambered nautilus"],"score":60,"tier":"Rare"},{"name":"Frilled Shark","score":85,"tier":"Deep Cut"},{"name":"Viperfish","score":60,"tier":"Rare"},{"name":"Fangtooth","score":85,"tier":"Deep Cut"},{"name":"Giant Isopod","score":60,"tier":"Rare"},{"name":"Sea Pig","aliases":["scotoplanes"],"score":85,"tier":"Deep Cut"},{"name":"Yeti Crab","score":85,"tier":"Deep Cut"},{"name":"Barreleye","aliases":["barreleye fish","macropinna"],"score":100,"tier":"One in a Krillion","fact":"Has a transparent head dome protecting upward-looking tubular eyes."},{"name":"Siphonophore","score":85,"tier":"Deep Cut"},{"name":"Hatchetfish","score":85,"tier":"Deep Cut"},{"name":"Greenland Shark","score":60,"tier":"Rare"},{"name":"Scaly-foot Snail","aliases":["sea pangolin"],"score":100,"tier":"One in a Krillion"},{"name":"Bone-eating Worm","aliases":["osedax"],"score":100,"tier":"One in a Krillion"},{"name":"Chimaera","aliases":["ghost shark","ratfish"],"score":100,"tier":"One in a Krillion"},{"name":"Comb Jelly","aliases":["ctenophore"],"score":60,"tier":"Rare"},{"name":"Sperm Whale","score":30,"tier":"Schooler"},{"name":"Dragonfish","aliases":["black dragonfish"],"score":85,"tier":"Deep Cut"},{"name":"Lanternfish","score":85,"tier":"Deep Cut"},{"name":"Cookiecutter Shark","score":85,"tier":"Deep Cut"},{"name":"Megamouth Shark","score":100,"tier":"One in a Krillion"},{"name":"Sixgill Shark","score":100,"tier":"One in a Krillion"},{"name":"Tripod Fish","score":100,"tier":"One in a Krillion"},{"name":"Cusk Eel","score":100,"tier":"One in a Krillion"},{"name":"Snailfish","aliases":["mariana snailfish"],"score":85,"tier":"Deep Cut"},{"name":"Sea Spider","score":85,"tier":"Deep Cut"},{"name":"Giant Tube Worm","aliases":["riftia"],"score":60,"tier":"Rare"},{"name":"Stargazer","score":100,"tier":"One in a Krillion"},{"name":"Black Swallower","score":100,"tier":"One in a Krillion"},{"name":"Telescope Octopus","score":100,"tier":"One in a Krillion"}]},{"id":"chemical-elements","prompt":"Name a chemical element on the periodic table","category":"Science","themeGroup":"science","hint":"Venture into the lanthanides, actinides, or rare transition metals.","surfaceExample":"Oxygen","abyssalExample":"Praseodymium","answers":[{"name":"Hydrogen","score":10,"tier":"Plankton"},{"name":"Helium","score":10,"tier":"Plankton"},{"name":"Lithium","score":30,"tier":"Schooler"},{"name":"Beryllium","score":60,"tier":"Rare"},{"name":"Boron","score":30,"tier":"Schooler"},{"name":"Carbon","score":10,"tier":"Plankton"},{"name":"Nitrogen","score":10,"tier":"Plankton"},{"name":"Oxygen","score":10,"tier":"Plankton"},{"name":"Fluorine","score":30,"tier":"Schooler"},{"name":"Neon","score":10,"tier":"Plankton"},{"name":"Sodium","score":10,"tier":"Plankton"},{"name":"Magnesium","score":30,"tier":"Schooler"},{"name":"Aluminum","aliases":["aluminium"],"score":10,"tier":"Plankton"},{"name":"Silicon","score":30,"tier":"Schooler"},{"name":"Phosphorus","score":30,"tier":"Schooler"},{"name":"Sulfur","aliases":["sulphur"],"score":30,"tier":"Schooler"},{"name":"Chlorine","score":30,"tier":"Schooler"},{"name":"Argon","score":30,"tier":"Schooler"},{"name":"Potassium","score":10,"tier":"Plankton"},{"name":"Calcium","score":10,"tier":"Plankton"},{"name":"Scandium","score":85,"tier":"Deep Cut"},{"name":"Titanium","score":30,"tier":"Schooler"},{"name":"Vanadium","score":85,"tier":"Deep Cut"},{"name":"Chromium","score":60,"tier":"Rare"},{"name":"Manganese","score":60,"tier":"Rare"},{"name":"Iron","score":10,"tier":"Plankton"},{"name":"Cobalt","score":30,"tier":"Schooler"},{"name":"Nickel","score":30,"tier":"Schooler"},{"name":"Copper","score":10,"tier":"Plankton"},{"name":"Zinc","score":30,"tier":"Schooler"},{"name":"Gallium","score":60,"tier":"Rare"},{"name":"Germanium","score":85,"tier":"Deep Cut"},{"name":"Arsenic","score":30,"tier":"Schooler"},{"name":"Selenium","score":60,"tier":"Rare"},{"name":"Bromine","score":60,"tier":"Rare"},{"name":"Krypton","score":15,"tier":"Too Clever"},{"name":"Rubidium","score":85,"tier":"Deep Cut"},{"name":"Strontium","score":85,"tier":"Deep Cut"},{"name":"Yttrium","score":85,"tier":"Deep Cut"},{"name":"Zirconium","score":60,"tier":"Rare"},{"name":"Niobium","score":85,"tier":"Deep Cut"},{"name":"Molybdenum","score":85,"tier":"Deep Cut"},{"name":"Technetium","score":85,"tier":"Deep Cut"},{"name":"Ruthenium","score":100,"tier":"One in a Krillion"},{"name":"Rhodium","score":85,"tier":"Deep Cut"},{"name":"Palladium","score":60,"tier":"Rare"},{"name":"Silver","score":10,"tier":"Plankton"},{"name":"Cadmium","score":60,"tier":"Rare"},{"name":"Indium","score":85,"tier":"Deep Cut"},{"name":"Tin","score":30,"tier":"Schooler"},{"name":"Antimony","score":85,"tier":"Deep Cut"},{"name":"Tellurium","score":85,"tier":"Deep Cut"},{"name":"Iodine","score":30,"tier":"Schooler"},{"name":"Xenon","score":60,"tier":"Rare"},{"name":"Cesium","aliases":["caesium"],"score":60,"tier":"Rare"},{"name":"Barium","score":60,"tier":"Rare"},{"name":"Lanthanum","score":85,"tier":"Deep Cut"},{"name":"Cerium","score":85,"tier":"Deep Cut"},{"name":"Praseodymium","score":100,"tier":"One in a Krillion"},{"name":"Neodymium","score":60,"tier":"Rare"},{"name":"Promethium","score":100,"tier":"One in a Krillion"},{"name":"Samarium","score":100,"tier":"One in a Krillion"},{"name":"Europium","score":85,"tier":"Deep Cut"},{"name":"Gadolinium","score":85,"tier":"Deep Cut"},{"name":"Terbium","score":100,"tier":"One in a Krillion"},{"name":"Dysprosium","score":100,"tier":"One in a Krillion"},{"name":"Holmium","score":100,"tier":"One in a Krillion"},{"name":"Erbium","score":100,"tier":"One in a Krillion"},{"name":"Thulium","score":100,"tier":"One in a Krillion"},{"name":"Ytterbium","score":100,"tier":"One in a Krillion"},{"name":"Lutetium","score":100,"tier":"One in a Krillion"},{"name":"Hafnium","score":100,"tier":"One in a Krillion"},{"name":"Tantalum","score":85,"tier":"Deep Cut"},{"name":"Tungsten","score":15,"tier":"Too Clever"},{"name":"Rhenium","score":100,"tier":"One in a Krillion"},{"name":"Osmium","score":60,"tier":"Rare"},{"name":"Iridium","score":60,"tier":"Rare"},{"name":"Platinum","score":10,"tier":"Plankton"},{"name":"Gold","score":10,"tier":"Plankton"},{"name":"Mercury","score":10,"tier":"Plankton"},{"name":"Thallium","score":85,"tier":"Deep Cut"},{"name":"Lead","score":10,"tier":"Plankton"},{"name":"Bismuth","score":60,"tier":"Rare"},{"name":"Polonium","score":60,"tier":"Rare"},{"name":"Astatine","score":85,"tier":"Deep Cut"},{"name":"Radon","score":30,"tier":"Schooler"},{"name":"Francium","score":60,"tier":"Rare"},{"name":"Radium","score":30,"tier":"Schooler"},{"name":"Actinium","score":100,"tier":"One in a Krillion"},{"name":"Thorium","score":60,"tier":"Rare"},{"name":"Protactinium","score":100,"tier":"One in a Krillion"},{"name":"Uranium","score":10,"tier":"Plankton"},{"name":"Neptunium","score":85,"tier":"Deep Cut"},{"name":"Plutonium","score":30,"tier":"Schooler"},{"name":"Americium","score":60,"tier":"Rare"},{"name":"Curium","score":85,"tier":"Deep Cut"},{"name":"Berkelium","score":100,"tier":"One in a Krillion"},{"name":"Californium","score":85,"tier":"Deep Cut"},{"name":"Einsteinium","score":60,"tier":"Rare"},{"name":"Fermium","score":100,"tier":"One in a Krillion"},{"name":"Mendelevium","score":100,"tier":"One in a Krillion"},{"name":"Nobelium","score":100,"tier":"One in a Krillion"},{"name":"Lawrencium","score":100,"tier":"One in a Krillion"},{"name":"Rutherfordium","score":100,"tier":"One in a Krillion"},{"name":"Dubnium","score":100,"tier":"One in a Krillion"},{"name":"Seaborgium","score":100,"tier":"One in a Krillion"},{"name":"Bohrium","score":100,"tier":"One in a Krillion"},{"name":"Hassium","score":100,"tier":"One in a Krillion"},{"name":"Meitnerium","score":100,"tier":"One in a Krillion"},{"name":"Darmstadtium","score":100,"tier":"One in a Krillion"},{"name":"Roentgenium","score":100,"tier":"One in a Krillion"},{"name":"Copernicium","score":100,"tier":"One in a Krillion"},{"name":"Nihonium","score":100,"tier":"One in a Krillion"},{"name":"Flerovium","score":100,"tier":"One in a Krillion"},{"name":"Moscovium","score":100,"tier":"One in a Krillion"},{"name":"Livermorium","score":100,"tier":"One in a Krillion"},{"name":"Tennessine","score":85,"tier":"Deep Cut"},{"name":"Oganesson","score":15,"tier":"Too Clever"}]},{"id":"pasta-shapes","prompt":"Name a pasta shape","category":"Culinary","themeGroup":"food_culture","hint":"Think beyond spaghetti and penne—little ears, bells, or priest stranglers.","surfaceExample":"Spaghetti","abyssalExample":"Strozzapreti","answers":[{"name":"Spaghetti","score":10,"tier":"Plankton"},{"name":"Penne","score":10,"tier":"Plankton"},{"name":"Fettuccine","score":10,"tier":"Plankton"},{"name":"Macaroni","score":10,"tier":"Plankton"},{"name":"Lasagna","aliases":["lasagne"],"score":10,"tier":"Plankton"},{"name":"Rigatoni","score":30,"tier":"Schooler"},{"name":"Ravioli","score":10,"tier":"Plankton"},{"name":"Linguine","score":30,"tier":"Schooler"},{"name":"Fusilli","score":30,"tier":"Schooler"},{"name":"Farfalle","aliases":["bow tie","bowtie"],"score":15,"tier":"Too Clever"},{"name":"Tortellini","score":30,"tier":"Schooler"},{"name":"Gnocchi","score":30,"tier":"Schooler"},{"name":"Angel Hair","aliases":["capellini"],"score":30,"tier":"Schooler"},{"name":"Rotini","score":30,"tier":"Schooler"},{"name":"Tagliatelle","score":30,"tier":"Schooler"},{"name":"Orzo","score":30,"tier":"Schooler"},{"name":"Pappardelle","score":60,"tier":"Rare"},{"name":"Ziti","score":30,"tier":"Schooler"},{"name":"Cannelloni","score":60,"tier":"Rare"},{"name":"Bucatini","score":60,"tier":"Rare"},{"name":"Orecchiette","score":60,"tier":"Rare"},{"name":"Cavatappi","score":60,"tier":"Rare"},{"name":"Conchiglie","aliases":["shells"],"score":60,"tier":"Rare"},{"name":"Gemelli","score":60,"tier":"Rare"},{"name":"Manicotti","score":60,"tier":"Rare"},{"name":"Ditalini","score":60,"tier":"Rare"},{"name":"Radiatori","score":85,"tier":"Deep Cut"},{"name":"Campanelle","score":85,"tier":"Deep Cut"},{"name":"Cascatelli","score":85,"tier":"Deep Cut"},{"name":"Cavatelli","score":85,"tier":"Deep Cut"},{"name":"Trofie","score":85,"tier":"Deep Cut"},{"name":"Paccheri","score":85,"tier":"Deep Cut"},{"name":"Mafaldine","aliases":["reginette"],"score":100,"tier":"One in a Krillion"},{"name":"Fregola","score":100,"tier":"One in a Krillion"},{"name":"Agnolotti","score":85,"tier":"Deep Cut"},{"name":"Mezzaluna","score":100,"tier":"One in a Krillion"},{"name":"Garganelli","score":100,"tier":"One in a Krillion"},{"name":"Strozzapreti","score":100,"tier":"One in a Krillion"},{"name":"Corzetti","score":100,"tier":"One in a Krillion"},{"name":"Malloreddus","score":100,"tier":"One in a Krillion"},{"name":"Lorighittas","score":100,"tier":"One in a Krillion"},{"name":"Vermicelli","score":30,"tier":"Schooler"},{"name":"Rotelle","aliases":["wagon wheels"],"score":85,"tier":"Deep Cut"},{"name":"Acini di Pepe","score":85,"tier":"Deep Cut"},{"name":"Tortelloni","score":60,"tier":"Rare"},{"name":"Pici","score":85,"tier":"Deep Cut"},{"name":"Bigoli","score":100,"tier":"One in a Krillion"},{"name":"Busiate","score":100,"tier":"One in a Krillion"},{"name":"Capunti","score":100,"tier":"One in a Krillion"},{"name":"Anelli","score":100,"tier":"One in a Krillion"},{"name":"Pastina","score":60,"tier":"Rare"}]},{"id":"programming-languages","prompt":"Name a programming language","category":"Technology","themeGroup":"science","hint":"Consider functional, scientific, esoteric, or historical languages.","surfaceExample":"Python","abyssalExample":"APL","answers":[{"name":"Python","score":10,"tier":"Plankton"},{"name":"JavaScript","aliases":["js"],"score":10,"tier":"Plankton"},{"name":"Java","score":10,"tier":"Plankton"},{"name":"C++","aliases":["cpp"],"score":10,"tier":"Plankton"},{"name":"C","score":10,"tier":"Plankton"},{"name":"C#","aliases":["c sharp","csharp"],"score":10,"tier":"Plankton"},{"name":"TypeScript","aliases":["ts"],"score":10,"tier":"Plankton"},{"name":"Ruby","score":30,"tier":"Schooler"},{"name":"Go","aliases":["golang"],"score":30,"tier":"Schooler"},{"name":"Rust","score":30,"tier":"Schooler"},{"name":"Swift","score":30,"tier":"Schooler"},{"name":"PHP","score":30,"tier":"Schooler"},{"name":"Kotlin","score":30,"tier":"Schooler"},{"name":"SQL","score":15,"tier":"Too Clever"},{"name":"R","score":30,"tier":"Schooler"},{"name":"Dart","score":60,"tier":"Rare"},{"name":"Scala","score":60,"tier":"Rare"},{"name":"Perl","score":60,"tier":"Rare"},{"name":"Lua","score":60,"tier":"Rare"},{"name":"Haskell","score":60,"tier":"Rare"},{"name":"Elixir","score":60,"tier":"Rare"},{"name":"Clojure","score":85,"tier":"Deep Cut"},{"name":"Erlang","score":85,"tier":"Deep Cut"},{"name":"Assembly","aliases":["asm"],"score":30,"tier":"Schooler"},{"name":"COBOL","score":60,"tier":"Rare"},{"name":"Fortran","score":60,"tier":"Rare"},{"name":"Pascal","score":60,"tier":"Rare"},{"name":"Lisp","aliases":["common lisp"],"score":60,"tier":"Rare"},{"name":"Scheme","score":85,"tier":"Deep Cut"},{"name":"Julia","score":60,"tier":"Rare"},{"name":"Zig","score":85,"tier":"Deep Cut"},{"name":"Nim","score":85,"tier":"Deep Cut"},{"name":"OCaml","score":85,"tier":"Deep Cut"},{"name":"F#","aliases":["f sharp"],"score":85,"tier":"Deep Cut"},{"name":"Prolog","score":85,"tier":"Deep Cut"},{"name":"Ada","score":85,"tier":"Deep Cut"},{"name":"Smalltalk","score":85,"tier":"Deep Cut"},{"name":"Groovy","score":85,"tier":"Deep Cut"},{"name":"Racket","score":85,"tier":"Deep Cut"},{"name":"Elm","score":85,"tier":"Deep Cut"},{"name":"Crystal","score":100,"tier":"One in a Krillion"},{"name":"Gleam","score":100,"tier":"One in a Krillion"},{"name":"Mojo","score":85,"tier":"Deep Cut"},{"name":"Odin","score":100,"tier":"One in a Krillion"},{"name":"Forth","score":100,"tier":"One in a Krillion"},{"name":"APL","score":100,"tier":"One in a Krillion"},{"name":"Brainfuck","score":15,"tier":"Too Clever"},{"name":"Malbolge","score":100,"tier":"One in a Krillion"},{"name":"Whitespace","score":100,"tier":"One in a Krillion"},{"name":"Idris","score":100,"tier":"One in a Krillion"},{"name":"Coq","aliases":["rocq"],"score":100,"tier":"One in a Krillion"},{"name":"Oberon","score":100,"tier":"One in a Krillion"},{"name":"Simula","score":100,"tier":"One in a Krillion"},{"name":"MATLAB","score":30,"tier":"Schooler"},{"name":"Visual Basic","aliases":["vb"],"score":30,"tier":"Schooler"},{"name":"Objective-C","score":30,"tier":"Schooler"},{"name":"Bash","score":30,"tier":"Schooler"},{"name":"PowerShell","score":30,"tier":"Schooler"},{"name":"Solidity","score":60,"tier":"Rare"},{"name":"Scratch","score":15,"tier":"Too Clever"},{"name":"LOGO","score":85,"tier":"Deep Cut"},{"name":"ALGOL","score":100,"tier":"One in a Krillion"},{"name":"Tcl","score":100,"tier":"One in a Krillion"}]},{"id":"musical-instruments","prompt":"Name a musical instrument","category":"Music","themeGroup":"food_culture","hint":"Look past the orchestra into folk, baroque, or electronic oddities.","surfaceExample":"Piano","abyssalExample":"Hurdy-Gurdy","answers":[{"name":"Piano","score":10,"tier":"Plankton"},{"name":"Guitar","score":10,"tier":"Plankton"},{"name":"Violin","score":10,"tier":"Plankton"},{"name":"Drums","aliases":["drum set","drum kit"],"score":10,"tier":"Plankton"},{"name":"Flute","score":10,"tier":"Plankton"},{"name":"Trumpet","score":10,"tier":"Plankton"},{"name":"Saxophone","score":10,"tier":"Plankton"},{"name":"Cello","score":30,"tier":"Schooler"},{"name":"Clarinet","score":30,"tier":"Schooler"},{"name":"Harp","score":30,"tier":"Schooler"},{"name":"Trombone","score":30,"tier":"Schooler"},{"name":"Banjo","score":30,"tier":"Schooler"},{"name":"Ukulele","score":30,"tier":"Schooler"},{"name":"Accordion","score":30,"tier":"Schooler"},{"name":"Oboe","score":30,"tier":"Schooler"},{"name":"Bassoon","score":60,"tier":"Rare"},{"name":"Tuba","score":30,"tier":"Schooler"},{"name":"Viola","score":30,"tier":"Schooler"},{"name":"Harmonica","score":30,"tier":"Schooler"},{"name":"Bagpipes","aliases":["bagpipe"],"score":30,"tier":"Schooler"},{"name":"Xylophone","score":30,"tier":"Schooler"},{"name":"Marimba","score":60,"tier":"Rare"},{"name":"Mandolin","score":60,"tier":"Rare"},{"name":"Sitar","score":60,"tier":"Rare"},{"name":"Harpsichord","score":60,"tier":"Rare"},{"name":"Theremin","score":15,"tier":"Too Clever"},{"name":"Didgeridoo","score":60,"tier":"Rare"},{"name":"Kalimba","aliases":["thumb piano"],"score":60,"tier":"Rare"},{"name":"Tabla","score":60,"tier":"Rare"},{"name":"Djembe","score":60,"tier":"Rare"},{"name":"Ocarina","score":60,"tier":"Rare"},{"name":"Pan Flute","score":60,"tier":"Rare"},{"name":"Lute","score":60,"tier":"Rare"},{"name":"Balalaika","score":85,"tier":"Deep Cut"},{"name":"Dulcimer","score":85,"tier":"Deep Cut"},{"name":"Erhu","score":85,"tier":"Deep Cut"},{"name":"Koto","score":85,"tier":"Deep Cut"},{"name":"Shamisen","score":85,"tier":"Deep Cut"},{"name":"Oud","score":85,"tier":"Deep Cut"},{"name":"Bouzouki","score":85,"tier":"Deep Cut"},{"name":"Glockenspiel","score":60,"tier":"Rare"},{"name":"Celesta","score":85,"tier":"Deep Cut"},{"name":"Hurdy-Gurdy","score":85,"tier":"Deep Cut"},{"name":"Glass Harmonica","score":100,"tier":"One in a Krillion"},{"name":"Ondes Martenot","score":100,"tier":"One in a Krillion"},{"name":"Nyckelharpa","score":100,"tier":"One in a Krillion"},{"name":"Cimbalom","score":100,"tier":"One in a Krillion"},{"name":"Hang Drum","aliases":["handpan"],"score":85,"tier":"Deep Cut"},{"name":"Serpent","score":100,"tier":"One in a Krillion"},{"name":"Hydraulophone","score":100,"tier":"One in a Krillion"},{"name":"Zeusaphone","score":100,"tier":"One in a Krillion"},{"name":"Bass Guitar","aliases":["bass"],"score":10,"tier":"Plankton"},{"name":"French Horn","aliases":["horn"],"score":30,"tier":"Schooler"},{"name":"Piccolo","score":30,"tier":"Schooler"},{"name":"Organ","aliases":["pipe organ"],"score":30,"tier":"Schooler"},{"name":"Synthesizer","aliases":["synth"],"score":30,"tier":"Schooler"},{"name":"Tambourine","score":30,"tier":"Schooler"},{"name":"Bongo","aliases":["bongos"],"score":30,"tier":"Schooler"},{"name":"Kazoo","score":15,"tier":"Too Clever"},{"name":"Triangle","score":15,"tier":"Too Clever"},{"name":"Recorder","score":30,"tier":"Schooler"},{"name":"Timpani","score":60,"tier":"Rare"}]},{"id":"constellations","prompt":"Name an official IAU constellation","category":"Astronomy","themeGroup":"science","hint":"There are 88 official constellations—try southern hemisphere or faint navigational ones.","surfaceExample":"Orion","abyssalExample":"Fornax","answers":[{"name":"Orion","score":10,"tier":"Plankton"},{"name":"Ursa Major","aliases":["big dipper"],"score":10,"tier":"Plankton"},{"name":"Ursa Minor","aliases":["little dipper"],"score":30,"tier":"Schooler"},{"name":"Cassiopeia","score":30,"tier":"Schooler"},{"name":"Scorpius","aliases":["scorpio"],"score":10,"tier":"Plankton"},{"name":"Leo","score":10,"tier":"Plankton"},{"name":"Taurus","score":10,"tier":"Plankton"},{"name":"Gemini","score":10,"tier":"Plankton"},{"name":"Aries","score":10,"tier":"Plankton"},{"name":"Virgo","score":10,"tier":"Plankton"},{"name":"Libra","score":10,"tier":"Plankton"},{"name":"Sagittarius","score":10,"tier":"Plankton"},{"name":"Capricornus","aliases":["capricorn"],"score":30,"tier":"Schooler"},{"name":"Aquarius","score":10,"tier":"Plankton"},{"name":"Pisces","score":10,"tier":"Plankton"},{"name":"Cancer","score":10,"tier":"Plankton"},{"name":"Andromeda","score":30,"tier":"Schooler"},{"name":"Pegasus","score":30,"tier":"Schooler"},{"name":"Cygnus","score":30,"tier":"Schooler"},{"name":"Lyra","score":30,"tier":"Schooler"},{"name":"Draco","score":30,"tier":"Schooler"},{"name":"Perseus","score":30,"tier":"Schooler"},{"name":"Hercules","score":30,"tier":"Schooler"},{"name":"Centaurus","score":60,"tier":"Rare"},{"name":"Crux","aliases":["southern cross"],"score":60,"tier":"Rare"},{"name":"Canis Major","score":30,"tier":"Schooler"},{"name":"Canis Minor","score":60,"tier":"Rare"},{"name":"Aquila","score":60,"tier":"Rare"},{"name":"Hydra","score":60,"tier":"Rare"},{"name":"Ophiuchus","score":15,"tier":"Too Clever"},{"name":"Boötes","aliases":["bootes"],"score":60,"tier":"Rare"},{"name":"Auriga","score":60,"tier":"Rare"},{"name":"Carina","score":60,"tier":"Rare"},{"name":"Vela","score":85,"tier":"Deep Cut"},{"name":"Puppis","score":85,"tier":"Deep Cut"},{"name":"Pavo","score":85,"tier":"Deep Cut"},{"name":"Tucana","score":85,"tier":"Deep Cut"},{"name":"Triangulum","score":85,"tier":"Deep Cut"},{"name":"Corvus","score":85,"tier":"Deep Cut"},{"name":"Delphinus","score":85,"tier":"Deep Cut"},{"name":"Monoceros","score":85,"tier":"Deep Cut"},{"name":"Caelum","score":100,"tier":"One in a Krillion"},{"name":"Fornax","score":100,"tier":"One in a Krillion"},{"name":"Antlia","score":100,"tier":"One in a Krillion"},{"name":"Horologium","score":100,"tier":"One in a Krillion"},{"name":"Reticulum","score":100,"tier":"One in a Krillion"},{"name":"Norma","score":100,"tier":"One in a Krillion"},{"name":"Sculptor","score":100,"tier":"One in a Krillion"},{"name":"Volans","score":100,"tier":"One in a Krillion"},{"name":"Chamaeleon","score":100,"tier":"One in a Krillion"},{"name":"Mensa","score":100,"tier":"One in a Krillion"},{"name":"Pyxis","score":100,"tier":"One in a Krillion"},{"name":"Telescopium","score":100,"tier":"One in a Krillion"},{"name":"Microscopium","score":100,"tier":"One in a Krillion"},{"name":"Camelopardalis","score":85,"tier":"Deep Cut"},{"name":"Lynx","score":85,"tier":"Deep Cut"},{"name":"Apus","score":100,"tier":"One in a Krillion"},{"name":"Ara","score":100,"tier":"One in a Krillion"},{"name":"Cetus","score":60,"tier":"Rare"},{"name":"Circinus","score":100,"tier":"One in a Krillion"},{"name":"Columba","score":85,"tier":"Deep Cut"},{"name":"Coma Berenices","score":85,"tier":"Deep Cut"},{"name":"Corona Australis","score":100,"tier":"One in a Krillion"},{"name":"Corona Borealis","score":85,"tier":"Deep Cut"},{"name":"Crater","score":85,"tier":"Deep Cut"},{"name":"Dorado","score":100,"tier":"One in a Krillion"},{"name":"Equuleus","score":100,"tier":"One in a Krillion"},{"name":"Eridanus","score":85,"tier":"Deep Cut"},{"name":"Grus","score":85,"tier":"Deep Cut"},{"name":"Hydrus","score":100,"tier":"One in a Krillion"},{"name":"Indus","score":100,"tier":"One in a Krillion"},{"name":"Lacerta","score":100,"tier":"One in a Krillion"},{"name":"Leo Minor","score":85,"tier":"Deep Cut"},{"name":"Lepus","score":85,"tier":"Deep Cut"},{"name":"Lupus","score":85,"tier":"Deep Cut"},{"name":"Musca","score":100,"tier":"One in a Krillion"},{"name":"Octans","score":100,"tier":"One in a Krillion"},{"name":"Phoenix","score":60,"tier":"Rare"},{"name":"Pictor","score":100,"tier":"One in a Krillion"},{"name":"Piscis Austrinus","score":85,"tier":"Deep Cut"},{"name":"Sagitta","score":100,"tier":"One in a Krillion"},{"name":"Scutum","score":100,"tier":"One in a Krillion"},{"name":"Serpens","score":85,"tier":"Deep Cut"},{"name":"Sextans","score":100,"tier":"One in a Krillion"},{"name":"Triangulum Australe","score":100,"tier":"One in a Krillion"},{"name":"Vulpecula","score":100,"tier":"One in a Krillion"}]},{"id":"shakespeare-plays","prompt":"Name a play by William Shakespeare","category":"Literature","themeGroup":"history_myth","hint":"Skip Hamlet & Macbeth—think of the problem plays, Henry VI parts, or late romances.","surfaceExample":"Romeo and Juliet","abyssalExample":"Pericles","answers":[{"name":"Romeo and Juliet","score":10,"tier":"Plankton"},{"name":"Hamlet","score":10,"tier":"Plankton"},{"name":"Macbeth","score":10,"tier":"Plankton"},{"name":"Othello","score":10,"tier":"Plankton"},{"name":"A Midsummer Night's Dream","aliases":["midsummer nights dream"],"score":10,"tier":"Plankton"},{"name":"Julius Caesar","score":10,"tier":"Plankton"},{"name":"King Lear","score":30,"tier":"Schooler"},{"name":"The Tempest","aliases":["tempest"],"score":30,"tier":"Schooler"},{"name":"The Merchant of Venice","aliases":["merchant of venice"],"score":30,"tier":"Schooler"},{"name":"Much Ado About Nothing","score":30,"tier":"Schooler"},{"name":"Twelfth Night","score":30,"tier":"Schooler"},{"name":"The Taming of the Shrew","aliases":["taming of the shrew"],"score":30,"tier":"Schooler"},{"name":"As You Like It","score":30,"tier":"Schooler"},{"name":"Richard III","score":30,"tier":"Schooler"},{"name":"Henry V","score":30,"tier":"Schooler"},{"name":"Antony and Cleopatra","score":60,"tier":"Rare"},{"name":"The Winter's Tale","aliases":["winters tale"],"score":60,"tier":"Rare"},{"name":"Measure for Measure","score":60,"tier":"Rare"},{"name":"The Comedy of Errors","aliases":["comedy of errors"],"score":60,"tier":"Rare"},{"name":"All's Well That Ends Well","aliases":["alls well that ends well"],"score":60,"tier":"Rare"},{"name":"Coriolanus","score":60,"tier":"Rare"},{"name":"Titus Andronicus","score":60,"tier":"Rare"},{"name":"Henry IV","aliases":["henry iv part 1","henry iv part 2"],"score":60,"tier":"Rare"},{"name":"Richard II","score":85,"tier":"Deep Cut"},{"name":"Cymbeline","score":85,"tier":"Deep Cut"},{"name":"Love's Labour's Lost","aliases":["loves labours lost"],"score":85,"tier":"Deep Cut"},{"name":"The Merry Wives of Windsor","aliases":["merry wives of windsor"],"score":85,"tier":"Deep Cut"},{"name":"Troilus and Cressida","score":100,"tier":"One in a Krillion"},{"name":"Timon of Athens","score":100,"tier":"One in a Krillion"},{"name":"King John","score":85,"tier":"Deep Cut"},{"name":"Henry VIII","score":85,"tier":"Deep Cut"},{"name":"Two Gentlemen of Verona","score":85,"tier":"Deep Cut"},{"name":"Pericles","aliases":["pericles prince of tyre"],"score":100,"tier":"One in a Krillion"},{"name":"Henry VI","aliases":["henry vi part 1","henry vi part 2","henry vi part 3"],"score":85,"tier":"Deep Cut"},{"name":"The Two Noble Kinsmen","score":100,"tier":"One in a Krillion"},{"name":"Edward III","score":100,"tier":"One in a Krillion"}]},{"id":"landlocked-countries","prompt":"Name a landlocked country","category":"Geography","themeGroup":"geography","hint":"Bonus depth for doubly landlocked nations—countries surrounded only by other landlocked countries.","surfaceExample":"Switzerland","abyssalExample":"Eswatini","answers":[{"name":"Switzerland","score":10,"tier":"Plankton"},{"name":"Austria","score":10,"tier":"Plankton"},{"name":"Nepal","score":10,"tier":"Plankton"},{"name":"Mongolia","score":30,"tier":"Schooler"},{"name":"Bolivia","score":30,"tier":"Schooler"},{"name":"Paraguay","score":30,"tier":"Schooler"},{"name":"Hungary","score":30,"tier":"Schooler"},{"name":"Czechia","aliases":["czech republic"],"score":30,"tier":"Schooler"},{"name":"Afghanistan","score":30,"tier":"Schooler"},{"name":"Ethiopia","score":30,"tier":"Schooler"},{"name":"Kazakhstan","score":30,"tier":"Schooler"},{"name":"Luxembourg","score":30,"tier":"Schooler"},{"name":"Slovakia","score":30,"tier":"Schooler"},{"name":"Serbia","score":30,"tier":"Schooler"},{"name":"Belarus","score":30,"tier":"Schooler"},{"name":"Uganda","score":60,"tier":"Rare"},{"name":"Rwanda","score":60,"tier":"Rare"},{"name":"Zimbabwe","score":60,"tier":"Rare"},{"name":"Zambia","score":60,"tier":"Rare"},{"name":"Bhutan","score":60,"tier":"Rare"},{"name":"Laos","score":60,"tier":"Rare"},{"name":"Armenia","score":60,"tier":"Rare"},{"name":"Azerbaijan","score":60,"tier":"Rare"},{"name":"Kyrgyzstan","score":60,"tier":"Rare"},{"name":"Tajikistan","score":60,"tier":"Rare"},{"name":"Turkmenistan","score":60,"tier":"Rare"},{"name":"Andorra","score":60,"tier":"Rare"},{"name":"Vatican City","aliases":["vatican"],"score":15,"tier":"Too Clever"},{"name":"San Marino","score":60,"tier":"Rare"},{"name":"Botswana","score":60,"tier":"Rare"},{"name":"Chad","score":60,"tier":"Rare"},{"name":"Niger","score":60,"tier":"Rare"},{"name":"Mali","score":60,"tier":"Rare"},{"name":"Burkina Faso","score":85,"tier":"Deep Cut"},{"name":"Malawi","score":85,"tier":"Deep Cut"},{"name":"Moldova","score":60,"tier":"Rare"},{"name":"North Macedonia","aliases":["macedonia"],"score":85,"tier":"Deep Cut"},{"name":"Eswatini","aliases":["swaziland"],"score":100,"tier":"One in a Krillion"},{"name":"Lesotho","score":85,"tier":"Deep Cut"},{"name":"South Sudan","score":85,"tier":"Deep Cut"},{"name":"Central African Republic","score":85,"tier":"Deep Cut"},{"name":"Burundi","score":85,"tier":"Deep Cut"},{"name":"Uzbekistan","score":85,"tier":"Deep Cut"},{"name":"Liechtenstein","score":15,"tier":"Too Clever"},{"name":"Kosovo","score":85,"tier":"Deep Cut"}]},{"id":"precious-gemstones","prompt":"Name a gemstone or precious mineral","category":"Geology","themeGroup":"science","hint":"Try color-changing stones, organic gems, or ultra-rare collector minerals.","surfaceExample":"Diamond","abyssalExample":"Painite","answers":[{"name":"Diamond","score":10,"tier":"Plankton"},{"name":"Ruby","score":10,"tier":"Plankton"},{"name":"Emerald","score":10,"tier":"Plankton"},{"name":"Sapphire","score":10,"tier":"Plankton"},{"name":"Amethyst","score":10,"tier":"Plankton"},{"name":"Pearl","score":10,"tier":"Plankton"},{"name":"Opal","score":30,"tier":"Schooler"},{"name":"Topaz","score":30,"tier":"Schooler"},{"name":"Turquoise","score":30,"tier":"Schooler"},{"name":"Garnet","score":30,"tier":"Schooler"},{"name":"Jade","score":30,"tier":"Schooler"},{"name":"Aquamarine","score":30,"tier":"Schooler"},{"name":"Peridot","score":30,"tier":"Schooler"},{"name":"Citrine","score":60,"tier":"Rare"},{"name":"Onyx","score":30,"tier":"Schooler"},{"name":"Quartz","aliases":["rose quartz"],"score":30,"tier":"Schooler"},{"name":"Amber","score":30,"tier":"Schooler"},{"name":"Lapis Lazuli","aliases":["lapis"],"score":60,"tier":"Rare"},{"name":"Moonstone","score":60,"tier":"Rare"},{"name":"Malachite","score":60,"tier":"Rare"},{"name":"Tourmaline","score":60,"tier":"Rare"},{"name":"Tanzanite","score":60,"tier":"Rare"},{"name":"Alexandrite","score":85,"tier":"Deep Cut"},{"name":"Morganite","score":85,"tier":"Deep Cut"},{"name":"Spinel","score":85,"tier":"Deep Cut"},{"name":"Zircon","score":60,"tier":"Rare"},{"name":"Labradorite","score":85,"tier":"Deep Cut"},{"name":"Obsidian","score":30,"tier":"Schooler"},{"name":"Sunstone","score":85,"tier":"Deep Cut"},{"name":"Ammolite","score":100,"tier":"One in a Krillion"},{"name":"Kunzite","score":85,"tier":"Deep Cut"},{"name":"Rhodochrosite","score":100,"tier":"One in a Krillion"},{"name":"Benitoite","score":100,"tier":"One in a Krillion"},{"name":"Larimar","score":100,"tier":"One in a Krillion"},{"name":"Charoite","score":100,"tier":"One in a Krillion"},{"name":"Bixbite","aliases":["red beryl"],"score":100,"tier":"One in a Krillion"},{"name":"Taaffeite","score":100,"tier":"One in a Krillion"},{"name":"Painite","score":100,"tier":"One in a Krillion"},{"name":"Grandidierite","score":100,"tier":"One in a Krillion"},{"name":"Jeremejevite","score":100,"tier":"One in a Krillion"},{"name":"Agate","score":60,"tier":"Rare"},{"name":"Jasper","score":60,"tier":"Rare"},{"name":"Coral","score":60,"tier":"Rare"},{"name":"Jet","score":85,"tier":"Deep Cut"}]},{"id":"dinosaur-genera","prompt":"Name a non-avian dinosaur","category":"Paleontology","themeGroup":"animals","hint":"Skip T-Rex and Triceratops—dig into Cretaceous feathered theropods or armored herbivores.","surfaceExample":"Tyrannosaurus Rex","abyssalExample":"Yi qi","answers":[{"name":"Tyrannosaurus Rex","aliases":["t-rex","t rex","tyrannosaurus"],"score":10,"tier":"Plankton"},{"name":"Triceratops","score":10,"tier":"Plankton"},{"name":"Velociraptor","score":10,"tier":"Plankton"},{"name":"Stegosaurus","score":10,"tier":"Plankton"},{"name":"Brachiosaurus","score":10,"tier":"Plankton"},{"name":"Spinosaurus","score":30,"tier":"Schooler"},{"name":"Ankylosaurus","score":30,"tier":"Schooler"},{"name":"Diplodocus","score":30,"tier":"Schooler"},{"name":"Brontosaurus","score":10,"tier":"Plankton"},{"name":"Allosaurus","score":30,"tier":"Schooler"},{"name":"Parasaurolophus","score":60,"tier":"Rare"},{"name":"Pachycephalosaurus","score":60,"tier":"Rare"},{"name":"Iguanodon","score":30,"tier":"Schooler"},{"name":"Carnotaurus","score":60,"tier":"Rare"},{"name":"Giganotosaurus","score":60,"tier":"Rare"},{"name":"Baryonyx","score":60,"tier":"Rare"},{"name":"Deinonychus","score":60,"tier":"Rare"},{"name":"Gallimimus","score":60,"tier":"Rare"},{"name":"Dilophosaurus","score":30,"tier":"Schooler"},{"name":"Compsognathus","score":60,"tier":"Rare"},{"name":"Oviraptor","score":60,"tier":"Rare"},{"name":"Archaeopteryx","score":60,"tier":"Rare"},{"name":"Corythosaurus","score":85,"tier":"Deep Cut"},{"name":"Therizinosaurus","score":85,"tier":"Deep Cut"},{"name":"Utahraptor","score":60,"tier":"Rare"},{"name":"Maiasaura","score":85,"tier":"Deep Cut"},{"name":"Argentinosaurus","score":60,"tier":"Rare"},{"name":"Microraptor","score":85,"tier":"Deep Cut"},{"name":"Styracosaurus","score":85,"tier":"Deep Cut"},{"name":"Edmontosaurus","score":85,"tier":"Deep Cut"},{"name":"Ceratosaurus","score":85,"tier":"Deep Cut"},{"name":"Kentrosaurus","score":100,"tier":"One in a Krillion"},{"name":"Ouranosaurus","score":100,"tier":"One in a Krillion"},{"name":"Amargasaurus","score":100,"tier":"One in a Krillion"},{"name":"Yi qi","score":100,"tier":"One in a Krillion"},{"name":"Sinosauropteryx","score":100,"tier":"One in a Krillion"},{"name":"Irritator","score":100,"tier":"One in a Krillion"},{"name":"Jakapil","score":100,"tier":"One in a Krillion"},{"name":"Kosmoceratops","score":100,"tier":"One in a Krillion"},{"name":"Nigersaurus","score":85,"tier":"Deep Cut"}]},{"id":"cloud-types","prompt":"Name a type of cloud","category":"Meteorology","themeGroup":"science","hint":"Combine prefixes like cirro-, alto-, or look for rare optical/lens clouds.","surfaceExample":"Cumulus","abyssalExample":"Asperitas","answers":[{"name":"Cumulus","score":10,"tier":"Plankton"},{"name":"Cirrus","score":10,"tier":"Plankton"},{"name":"Stratus","score":10,"tier":"Plankton"},{"name":"Cumulonimbus","score":10,"tier":"Plankton"},{"name":"Nimbus","score":30,"tier":"Schooler"},{"name":"Stratocumulus","score":30,"tier":"Schooler"},{"name":"Altocumulus","score":30,"tier":"Schooler"},{"name":"Altostratus","score":30,"tier":"Schooler"},{"name":"Cirrocumulus","score":60,"tier":"Rare"},{"name":"Cirrostratus","score":60,"tier":"Rare"},{"name":"Nimbostratus","score":60,"tier":"Rare"},{"name":"Lenticular","aliases":["altocumulus lenticularis"],"score":60,"tier":"Rare"},{"name":"Mammatus","score":85,"tier":"Deep Cut"},{"name":"Noctilucent","score":85,"tier":"Deep Cut"},{"name":"Contrail","score":60,"tier":"Rare"},{"name":"Fog","score":15,"tier":"Too Clever"},{"name":"Shelf Cloud","aliases":["arcus"],"score":85,"tier":"Deep Cut"},{"name":"Roll Cloud","aliases":["morning glory"],"score":85,"tier":"Deep Cut"},{"name":"Pyrocumulus","aliases":["flammagenitus"],"score":85,"tier":"Deep Cut"},{"name":"Nacreous","aliases":["polar stratospheric"],"score":100,"tier":"One in a Krillion"},{"name":"Kelvin-Helmholtz","aliases":["fluctus"],"score":100,"tier":"One in a Krillion"},{"name":"Asperitas","score":100,"tier":"One in a Krillion"},{"name":"Pileus","score":100,"tier":"One in a Krillion"},{"name":"Virga","score":85,"tier":"Deep Cut"},{"name":"Cavum","aliases":["fallstreak hole","hole punch cloud"],"score":100,"tier":"One in a Krillion"},{"name":"Actinoform","score":100,"tier":"One in a Krillion"}]},{"id":"board-games","prompt":"Name a tabletop board game","category":"Games","themeGroup":"cinema_gaming","hint":"Try classic abstracts, ancient race games, or acclaimed modern Eurogames.","surfaceExample":"Monopoly","abyssalExample":"Senet","answers":[{"name":"Monopoly","score":10,"tier":"Plankton"},{"name":"Chess","score":10,"tier":"Plankton"},{"name":"Checkers","aliases":["draughts"],"score":10,"tier":"Plankton"},{"name":"Scrabble","score":10,"tier":"Plankton"},{"name":"Clue","aliases":["cluedo"],"score":10,"tier":"Plankton"},{"name":"Risk","score":10,"tier":"Plankton"},{"name":"Catan","aliases":["settlers of catan"],"score":10,"tier":"Plankton"},{"name":"Battleship","score":10,"tier":"Plankton"},{"name":"The Game of Life","aliases":["life"],"score":10,"tier":"Plankton"},{"name":"Sorry!","aliases":["sorry"],"score":10,"tier":"Plankton"},{"name":"Connect Four","aliases":["connect 4"],"score":10,"tier":"Plankton"},{"name":"Candy Land","score":10,"tier":"Plankton"},{"name":"Chutes and Ladders","aliases":["snakes and ladders"],"score":10,"tier":"Plankton"},{"name":"Trivial Pursuit","score":30,"tier":"Schooler"},{"name":"Ticket to Ride","score":30,"tier":"Schooler"},{"name":"Pandemic","score":30,"tier":"Schooler"},{"name":"Codenames","score":30,"tier":"Schooler"},{"name":"Backgammon","score":30,"tier":"Schooler"},{"name":"Go","aliases":["weiqi","baduk"],"score":30,"tier":"Schooler"},{"name":"Mancala","score":30,"tier":"Schooler"},{"name":"Carcassonne","score":60,"tier":"Rare"},{"name":"Azul","score":60,"tier":"Rare"},{"name":"Wingspan","score":60,"tier":"Rare"},{"name":"Terraforming Mars","score":60,"tier":"Rare"},{"name":"7 Wonders","score":60,"tier":"Rare"},{"name":"Gloomhaven","score":85,"tier":"Deep Cut"},{"name":"Twilight Imperium","score":85,"tier":"Deep Cut"},{"name":"Scythe","score":60,"tier":"Rare"},{"name":"Root","score":85,"tier":"Deep Cut"},{"name":"Dominion","score":60,"tier":"Rare"},{"name":"Splendor","score":60,"tier":"Rare"},{"name":"Shogi","score":85,"tier":"Deep Cut"},{"name":"Xiangqi","aliases":["chinese chess"],"score":85,"tier":"Deep Cut"},{"name":"Pachisi","score":85,"tier":"Deep Cut"},{"name":"Mahjong","score":30,"tier":"Schooler"},{"name":"Othello","aliases":["reversi"],"score":30,"tier":"Schooler"},{"name":"Tak","score":100,"tier":"One in a Krillion"},{"name":"Hive","score":85,"tier":"Deep Cut"},{"name":"Brass: Birmingham","aliases":["brass"],"score":85,"tier":"Deep Cut"},{"name":"Hnefatafl","aliases":["viking chess"],"score":100,"tier":"One in a Krillion"},{"name":"Senet","score":100,"tier":"One in a Krillion"},{"name":"Royal Game of Ur","score":100,"tier":"One in a Krillion"},{"name":"Goita","score":100,"tier":"One in a Krillion"},{"name":"Yahtzee","score":30,"tier":"Schooler"},{"name":"Boggle","score":30,"tier":"Schooler"},{"name":"Pictionary","score":30,"tier":"Schooler"},{"name":"Uno","score":15,"tier":"Too Clever"}]},{"id":"human-bones","prompt":"Name a bone in the human body","category":"Anatomy","themeGroup":"science","hint":"Look inside the middle ear, wrist, or throat.","surfaceExample":"Femur","abyssalExample":"Pisiform","answers":[{"name":"Femur","score":10,"tier":"Plankton"},{"name":"Skull","aliases":["cranium"],"score":10,"tier":"Plankton"},{"name":"Rib","aliases":["ribs"],"score":10,"tier":"Plankton"},{"name":"Spine","aliases":["vertebra","vertebrae"],"score":10,"tier":"Plankton"},{"name":"Humerus","score":10,"tier":"Plankton"},{"name":"Tibia","score":10,"tier":"Plankton"},{"name":"Fibula","score":30,"tier":"Schooler"},{"name":"Radius","score":30,"tier":"Schooler"},{"name":"Ulna","score":30,"tier":"Schooler"},{"name":"Clavicle","aliases":["collarbone"],"score":30,"tier":"Schooler"},{"name":"Patella","aliases":["kneecap"],"score":30,"tier":"Schooler"},{"name":"Pelvis","score":10,"tier":"Plankton"},{"name":"Sternum","aliases":["breastbone"],"score":30,"tier":"Schooler"},{"name":"Scapula","aliases":["shoulder blade"],"score":30,"tier":"Schooler"},{"name":"Mandible","aliases":["jawbone"],"score":30,"tier":"Schooler"},{"name":"Phalanges","score":30,"tier":"Schooler"},{"name":"Metacarpals","score":60,"tier":"Rare"},{"name":"Metatarsals","score":60,"tier":"Rare"},{"name":"Coccyx","aliases":["tailbone"],"score":30,"tier":"Schooler"},{"name":"Sacrum","score":60,"tier":"Rare"},{"name":"Maxilla","score":60,"tier":"Rare"},{"name":"Zygomatic","aliases":["cheekbone"],"score":60,"tier":"Rare"},{"name":"Stapes","aliases":["stirrup"],"score":15,"tier":"Too Clever"},{"name":"Malleus","aliases":["hammer"],"score":85,"tier":"Deep Cut"},{"name":"Incus","aliases":["anvil"],"score":85,"tier":"Deep Cut"},{"name":"Hyoid","score":85,"tier":"Deep Cut"},{"name":"Talus","score":85,"tier":"Deep Cut"},{"name":"Calcaneus","aliases":["heel bone"],"score":85,"tier":"Deep Cut"},{"name":"Carpals","score":60,"tier":"Rare"},{"name":"Scaphoid","score":85,"tier":"Deep Cut"},{"name":"Lunate","score":100,"tier":"One in a Krillion"},{"name":"Pisiform","score":100,"tier":"One in a Krillion"},{"name":"Sphenoid","score":85,"tier":"Deep Cut"},{"name":"Ethmoid","score":100,"tier":"One in a Krillion"},{"name":"Vomer","score":100,"tier":"One in a Krillion"},{"name":"Lacrimal","score":100,"tier":"One in a Krillion"},{"name":"Trapezium","score":100,"tier":"One in a Krillion"},{"name":"Hamate","score":100,"tier":"One in a Krillion"},{"name":"Triquetrum","score":100,"tier":"One in a Krillion"},{"name":"Fabella","score":100,"tier":"One in a Krillion"},{"name":"Tarsals","score":60,"tier":"Rare"}]},{"id":"world-deserts","prompt":"Name a desert on Earth","category":"Geography","themeGroup":"geography","hint":"Polar deserts count too—or try coastal fog deserts in Africa and South America.","surfaceExample":"Sahara","abyssalExample":"Dasht-e Lut","answers":[{"name":"Sahara","aliases":["sahara desert"],"score":10,"tier":"Plankton"},{"name":"Gobi","aliases":["gobi desert"],"score":10,"tier":"Plankton"},{"name":"Mojave","aliases":["mojave desert"],"score":10,"tier":"Plankton"},{"name":"Arabian Desert","aliases":["arabian"],"score":30,"tier":"Schooler"},{"name":"Kalahari","aliases":["kalahari desert"],"score":30,"tier":"Schooler"},{"name":"Atacama","aliases":["atacama desert"],"score":30,"tier":"Schooler"},{"name":"Sonoran","aliases":["sonoran desert"],"score":30,"tier":"Schooler"},{"name":"Chihuahuan","aliases":["chihuahuan desert"],"score":60,"tier":"Rare"},{"name":"Namib","aliases":["namib desert"],"score":60,"tier":"Rare"},{"name":"Antarctica","aliases":["antarctic desert"],"score":15,"tier":"Too Clever"},{"name":"Arctic Desert","aliases":["arctic"],"score":60,"tier":"Rare"},{"name":"Patagonian","aliases":["patagonian desert"],"score":60,"tier":"Rare"},{"name":"Great Victoria","aliases":["great victoria desert"],"score":60,"tier":"Rare"},{"name":"Great Basin","score":60,"tier":"Rare"},{"name":"Thar","aliases":["thar desert","great indian desert"],"score":60,"tier":"Rare"},{"name":"Kyzylkum","score":85,"tier":"Deep Cut"},{"name":"Karakum","score":85,"tier":"Deep Cut"},{"name":"Taklamakan","aliases":["taklamakan desert"],"score":85,"tier":"Deep Cut"},{"name":"Simpson Desert","aliases":["simpson"],"score":85,"tier":"Deep Cut"},{"name":"Gibson Desert","aliases":["gibson"],"score":85,"tier":"Deep Cut"},{"name":"Tanami Desert","aliases":["tanami"],"score":85,"tier":"Deep Cut"},{"name":"Negev","aliases":["negev desert"],"score":60,"tier":"Rare"},{"name":"Rub' al Khali","aliases":["empty quarter"],"score":85,"tier":"Deep Cut"},{"name":"Danakil","aliases":["danakil depression"],"score":100,"tier":"One in a Krillion"},{"name":"Dasht-e Lut","aliases":["lut desert"],"score":100,"tier":"One in a Krillion"},{"name":"Dasht-e Kavir","score":100,"tier":"One in a Krillion"},{"name":"Sechura","aliases":["sechura desert"],"score":100,"tier":"One in a Krillion"},{"name":"Ordos","aliases":["ordos desert"],"score":100,"tier":"One in a Krillion"},{"name":"Accona","aliases":["accona desert"],"score":100,"tier":"One in a Krillion"},{"name":"Carcross Desert","score":100,"tier":"One in a Krillion"}]},{"id":"ocean-seas","prompt":"Name an ocean, sea, or major strait","category":"Geography","themeGroup":"geography","hint":"Try marginal seas of the Arctic, Southeast Asia, or narrow historic straits.","surfaceExample":"Pacific Ocean","abyssalExample":"Laptev Sea","answers":[{"name":"Pacific Ocean","aliases":["pacific"],"score":10,"tier":"Plankton"},{"name":"Atlantic Ocean","aliases":["atlantic"],"score":10,"tier":"Plankton"},{"name":"Indian Ocean","aliases":["indian"],"score":10,"tier":"Plankton"},{"name":"Arctic Ocean","aliases":["arctic"],"score":10,"tier":"Plankton"},{"name":"Southern Ocean","aliases":["antarctic ocean"],"score":30,"tier":"Schooler"},{"name":"Mediterranean Sea","aliases":["mediterranean"],"score":10,"tier":"Plankton"},{"name":"Caribbean Sea","aliases":["caribbean"],"score":10,"tier":"Plankton"},{"name":"Red Sea","score":30,"tier":"Schooler"},{"name":"Black Sea","score":30,"tier":"Schooler"},{"name":"Dead Sea","score":15,"tier":"Too Clever"},{"name":"Caspian Sea","score":30,"tier":"Schooler"},{"name":"Baltic Sea","score":30,"tier":"Schooler"},{"name":"North Sea","score":30,"tier":"Schooler"},{"name":"South China Sea","score":30,"tier":"Schooler"},{"name":"Bering Strait","score":60,"tier":"Rare"},{"name":"Strait of Gibraltar","aliases":["gibraltar"],"score":30,"tier":"Schooler"},{"name":"Coral Sea","score":60,"tier":"Rare"},{"name":"Aegean Sea","score":60,"tier":"Rare"},{"name":"Adriatic Sea","score":60,"tier":"Rare"},{"name":"Tasman Sea","score":60,"tier":"Rare"},{"name":"Arabian Sea","score":60,"tier":"Rare"},{"name":"Yellow Sea","score":60,"tier":"Rare"},{"name":"Sea of Japan","score":60,"tier":"Rare"},{"name":"Bering Sea","score":60,"tier":"Rare"},{"name":"Strait of Malacca","score":60,"tier":"Rare"},{"name":"Bosphorus","aliases":["bosporus"],"score":60,"tier":"Rare"},{"name":"Strait of Hormuz","score":60,"tier":"Rare"},{"name":"English Channel","score":30,"tier":"Schooler"},{"name":"Java Sea","score":85,"tier":"Deep Cut"},{"name":"Andaman Sea","score":85,"tier":"Deep Cut"},{"name":"Ionian Sea","score":85,"tier":"Deep Cut"},{"name":"Tyrrhenian Sea","score":85,"tier":"Deep Cut"},{"name":"Sargasso Sea","score":85,"tier":"Deep Cut"},{"name":"Weddell Sea","score":85,"tier":"Deep Cut"},{"name":"Ross Sea","score":85,"tier":"Deep Cut"},{"name":"Laptev Sea","score":100,"tier":"One in a Krillion"},{"name":"Kara Sea","score":100,"tier":"One in a Krillion"},{"name":"Chukchi Sea","score":100,"tier":"One in a Krillion"},{"name":"Beaufort Sea","score":85,"tier":"Deep Cut"},{"name":"Banda Sea","score":100,"tier":"One in a Krillion"},{"name":"Sulu Sea","score":100,"tier":"One in a Krillion"},{"name":"Celebes Sea","score":100,"tier":"One in a Krillion"},{"name":"Davis Strait","score":100,"tier":"One in a Krillion"},{"name":"Drake Passage","score":85,"tier":"Deep Cut"},{"name":"Strait of Magellan","score":85,"tier":"Deep Cut"},{"name":"Torres Strait","score":100,"tier":"One in a Krillion"},{"name":"Bab-el-Mandeb","score":100,"tier":"One in a Krillion"},{"name":"Kerch Strait","score":100,"tier":"One in a Krillion"},{"name":"Ligurian Sea","score":100,"tier":"One in a Krillion"},{"name":"Alboran Sea","score":100,"tier":"One in a Krillion"},{"name":"Wandel Sea","score":100,"tier":"One in a Krillion"}]},{"id":"tropical-citrus-fruits","prompt":"Name a fruit","category":"Botany","themeGroup":"food_culture","hint":"Skip apples and bananas—think of exotic tropical fruits or botanical surprises.","surfaceExample":"Apple","abyssalExample":"Jabuticaba","answers":[{"name":"Apple","score":10,"tier":"Plankton"},{"name":"Banana","score":10,"tier":"Plankton"},{"name":"Orange","score":10,"tier":"Plankton"},{"name":"Strawberry","score":10,"tier":"Plankton"},{"name":"Grape","aliases":["grapes"],"score":10,"tier":"Plankton"},{"name":"Watermelon","score":10,"tier":"Plankton"},{"name":"Mango","score":10,"tier":"Plankton"},{"name":"Pineapple","score":10,"tier":"Plankton"},{"name":"Lemon","score":10,"tier":"Plankton"},{"name":"Lime","score":10,"tier":"Plankton"},{"name":"Peach","score":10,"tier":"Plankton"},{"name":"Pear","score":10,"tier":"Plankton"},{"name":"Cherry","score":10,"tier":"Plankton"},{"name":"Blueberry","score":10,"tier":"Plankton"},{"name":"Raspberry","score":30,"tier":"Schooler"},{"name":"Kiwi","score":30,"tier":"Schooler"},{"name":"Plum","score":30,"tier":"Schooler"},{"name":"Tomato","score":15,"tier":"Too Clever"},{"name":"Avocado","score":15,"tier":"Too Clever"},{"name":"Cucumber","score":15,"tier":"Too Clever"},{"name":"Coconut","score":30,"tier":"Schooler"},{"name":"Papaya","score":30,"tier":"Schooler"},{"name":"Grapefruit","score":30,"tier":"Schooler"},{"name":"Tangerine","score":30,"tier":"Schooler"},{"name":"Passion Fruit","aliases":["passionfruit"],"score":30,"tier":"Schooler"},{"name":"Guava","score":30,"tier":"Schooler"},{"name":"Dragon Fruit","aliases":["pitaya"],"score":30,"tier":"Schooler"},{"name":"Lychee","score":60,"tier":"Rare"},{"name":"Pomegranate","score":30,"tier":"Schooler"},{"name":"Fig","score":30,"tier":"Schooler"},{"name":"Apricot","score":30,"tier":"Schooler"},{"name":"Nectarine","score":30,"tier":"Schooler"},{"name":"Cantaloupe","score":30,"tier":"Schooler"},{"name":"Honeydew","score":30,"tier":"Schooler"},{"name":"Blackberry","score":30,"tier":"Schooler"},{"name":"Cranberry","score":30,"tier":"Schooler"},{"name":"Starfruit","aliases":["carambola"],"score":60,"tier":"Rare"},{"name":"Kumquat","score":60,"tier":"Rare"},{"name":"Pomelo","score":60,"tier":"Rare"},{"name":"Jackfruit","score":60,"tier":"Rare"},{"name":"Durian","score":30,"tier":"Schooler"},{"name":"Rambutan","score":60,"tier":"Rare"},{"name":"Mangosteen","score":85,"tier":"Deep Cut"},{"name":"Yuzu","score":85,"tier":"Deep Cut"},{"name":"Bergamot","score":85,"tier":"Deep Cut"},{"name":"Longan","score":85,"tier":"Deep Cut"},{"name":"Soursop","aliases":["guanabana"],"score":85,"tier":"Deep Cut"},{"name":"Cherimoya","score":85,"tier":"Deep Cut"},{"name":"Breadfruit","score":85,"tier":"Deep Cut"},{"name":"Tamarind","score":60,"tier":"Rare"},{"name":"Ackee","score":85,"tier":"Deep Cut"},{"name":"Calamansi","score":100,"tier":"One in a Krillion"},{"name":"Finger Lime","aliases":["caviar lime"],"score":100,"tier":"One in a Krillion"},{"name":"Buddha's Hand","aliases":["buddhas hand"],"score":100,"tier":"One in a Krillion"},{"name":"Sudachi","score":100,"tier":"One in a Krillion"},{"name":"Jabuticaba","score":100,"tier":"One in a Krillion"},{"name":"Salak","aliases":["snake fruit"],"score":100,"tier":"One in a Krillion"},{"name":"Cupuaçu","aliases":["cupuacu"],"score":100,"tier":"One in a Krillion"},{"name":"Mangaba","score":100,"tier":"One in a Krillion"},{"name":"Pulasan","score":100,"tier":"One in a Krillion"},{"name":"Persimmon","score":60,"tier":"Rare"},{"name":"Quince","score":85,"tier":"Deep Cut"},{"name":"Mulberry","score":60,"tier":"Rare"},{"name":"Gooseberry","score":60,"tier":"Rare"},{"name":"Elderberry","score":60,"tier":"Rare"},{"name":"Plantain","score":30,"tier":"Schooler"},{"name":"Date","aliases":["dates"],"score":30,"tier":"Schooler"}]},{"id":"animated-pixar-ghibli","prompt":"Name a Pixar or Studio Ghibli animated film","category":"Cinema","themeGroup":"cinema_gaming","hint":"Early shorts-turned-features, quiet Ghibli dramas, or lesser-known Pixar gems.","surfaceExample":"Toy Story","abyssalExample":"Ocean Waves","answers":[{"name":"Toy Story","aliases":["toy story 2","toy story 3","toy story 4"],"score":10,"tier":"Plankton"},{"name":"Spirited Away","score":10,"tier":"Plankton"},{"name":"Finding Nemo","score":10,"tier":"Plankton"},{"name":"The Incredibles","aliases":["incredibles"],"score":10,"tier":"Plankton"},{"name":"Up","score":10,"tier":"Plankton"},{"name":"Inside Out","aliases":["inside out 2"],"score":10,"tier":"Plankton"},{"name":"WALL-E","aliases":["wall e"],"score":10,"tier":"Plankton"},{"name":"Ratatouille","score":10,"tier":"Plankton"},{"name":"Monsters, Inc.","aliases":["monsters inc","monsters university"],"score":10,"tier":"Plankton"},{"name":"My Neighbor Totoro","aliases":["totoro"],"score":10,"tier":"Plankton"},{"name":"Coco","score":10,"tier":"Plankton"},{"name":"Finding Dory","score":30,"tier":"Schooler"},{"name":"Howl's Moving Castle","aliases":["howls moving castle"],"score":30,"tier":"Schooler"},{"name":"Princess Mononoke","score":30,"tier":"Schooler"},{"name":"Cars","aliases":["cars 2","cars 3"],"score":10,"tier":"Plankton"},{"name":"Brave","score":30,"tier":"Schooler"},{"name":"Soul","score":30,"tier":"Schooler"},{"name":"Luca","score":30,"tier":"Schooler"},{"name":"Turning Red","score":30,"tier":"Schooler"},{"name":"Kiki's Delivery Service","aliases":["kikis delivery service"],"score":30,"tier":"Schooler"},{"name":"Ponyo","score":30,"tier":"Schooler"},{"name":"A Bug's Life","aliases":["a bugs life"],"score":30,"tier":"Schooler"},{"name":"The Good Dinosaur","score":60,"tier":"Rare"},{"name":"Onward","score":60,"tier":"Rare"},{"name":"Elemental","score":30,"tier":"Schooler"},{"name":"Lightyear","score":60,"tier":"Rare"},{"name":"Nausicaä of the Valley of the Wind","aliases":["nausicaa"],"score":60,"tier":"Rare"},{"name":"Castle in the Sky","aliases":["laputa"],"score":60,"tier":"Rare"},{"name":"Grave of the Fireflies","score":60,"tier":"Rare"},{"name":"Porco Rosso","score":85,"tier":"Deep Cut"},{"name":"The Wind Rises","score":85,"tier":"Deep Cut"},{"name":"Whisper of the Heart","score":85,"tier":"Deep Cut"},{"name":"The Boy and the Heron","score":60,"tier":"Rare"},{"name":"Arrietty","aliases":["the secret world of arrietty"],"score":85,"tier":"Deep Cut"},{"name":"Pompoko","aliases":["pom poko"],"score":100,"tier":"One in a Krillion"},{"name":"The Tale of the Princess Kaguya","aliases":["princess kaguya"],"score":85,"tier":"Deep Cut"},{"name":"When Marnie Was There","score":85,"tier":"Deep Cut"},{"name":"From Up on Poppy Hill","score":85,"tier":"Deep Cut"},{"name":"The Cat Returns","score":85,"tier":"Deep Cut"},{"name":"Only Yesterday","score":100,"tier":"One in a Krillion"},{"name":"My Neighbors the Yamadas","score":100,"tier":"One in a Krillion"},{"name":"Tales from Earthsea","score":100,"tier":"One in a Krillion"},{"name":"Ocean Waves","score":100,"tier":"One in a Krillion"},{"name":"The Red Turtle","score":100,"tier":"One in a Krillion"},{"name":"Earwig and the Witch","score":100,"tier":"One in a Krillion"}]},{"id":"video-game-consoles","prompt":"Name a home or handheld video game console","category":"Gaming","themeGroup":"cinema_gaming","hint":"Think beyond Nintendo/PlayStation/Xbox—obscure 90s flopped consoles or microconsoles.","surfaceExample":"PlayStation 5","abyssalExample":"Vectrex","answers":[{"name":"PlayStation 5","aliases":["ps5","playstation"],"score":10,"tier":"Plankton"},{"name":"Nintendo Switch","aliases":["switch"],"score":10,"tier":"Plankton"},{"name":"Xbox Series X","aliases":["xbox","xbox series s","xbox one"],"score":10,"tier":"Plankton"},{"name":"PlayStation 2","aliases":["ps2"],"score":10,"tier":"Plankton"},{"name":"Game Boy","aliases":["gameboy","game boy color"],"score":10,"tier":"Plankton"},{"name":"Nintendo 64","aliases":["n64"],"score":10,"tier":"Plankton"},{"name":"Wii","aliases":["nintendo wii"],"score":10,"tier":"Plankton"},{"name":"PlayStation 4","aliases":["ps4"],"score":10,"tier":"Plankton"},{"name":"PlayStation 3","aliases":["ps3"],"score":10,"tier":"Plankton"},{"name":"PlayStation","aliases":["ps1"],"score":10,"tier":"Plankton"},{"name":"Xbox 360","score":10,"tier":"Plankton"},{"name":"Super Nintendo","aliases":["snes"],"score":30,"tier":"Schooler"},{"name":"NES","aliases":["nintendo entertainment system"],"score":30,"tier":"Schooler"},{"name":"Nintendo DS","aliases":["ds"],"score":10,"tier":"Plankton"},{"name":"Nintendo 3DS","aliases":["3ds"],"score":30,"tier":"Schooler"},{"name":"GameCube","score":30,"tier":"Schooler"},{"name":"Sega Genesis","aliases":["mega drive","sega mega drive"],"score":30,"tier":"Schooler"},{"name":"Dreamcast","aliases":["sega dreamcast"],"score":60,"tier":"Rare"},{"name":"PSP","aliases":["playstation portable"],"score":30,"tier":"Schooler"},{"name":"PlayStation Vita","aliases":["ps vita","vita"],"score":60,"tier":"Rare"},{"name":"Atari 2600","aliases":["atari"],"score":30,"tier":"Schooler"},{"name":"Wii U","score":30,"tier":"Schooler"},{"name":"Game Boy Advance","aliases":["gba"],"score":30,"tier":"Schooler"},{"name":"Sega Saturn","score":60,"tier":"Rare"},{"name":"Game Gear","aliases":["sega game gear"],"score":60,"tier":"Rare"},{"name":"Steam Deck","score":60,"tier":"Rare"},{"name":"Neo Geo","score":85,"tier":"Deep Cut"},{"name":"TurboGrafx-16","aliases":["pc engine"],"score":85,"tier":"Deep Cut"},{"name":"3DO","score":85,"tier":"Deep Cut"},{"name":"Atari Jaguar","score":85,"tier":"Deep Cut"},{"name":"Virtual Boy","score":60,"tier":"Rare"},{"name":"Atari Lynx","score":85,"tier":"Deep Cut"},{"name":"ColecoVision","score":85,"tier":"Deep Cut"},{"name":"Intellivision","score":85,"tier":"Deep Cut"},{"name":"Philips CD-i","aliases":["cd-i"],"score":85,"tier":"Deep Cut"},{"name":"Playdate","score":85,"tier":"Deep Cut"},{"name":"Ouya","score":15,"tier":"Too Clever"},{"name":"N-Gage","aliases":["nokia n-gage"],"score":85,"tier":"Deep Cut"},{"name":"WonderSwan","score":100,"tier":"One in a Krillion"},{"name":"Vectrex","score":100,"tier":"One in a Krillion"},{"name":"Magnavox Odyssey","aliases":["odyssey"],"score":100,"tier":"One in a Krillion"},{"name":"Gizmondo","score":100,"tier":"One in a Krillion"},{"name":"Pippin","aliases":["apple pippin"],"score":100,"tier":"One in a Krillion"},{"name":"Casio Loopy","score":100,"tier":"One in a Krillion"},{"name":"FM Towns Marty","score":100,"tier":"One in a Krillion"}]},{"id":"cheeses","prompt":"Name a variety of cheese","category":"Culinary","themeGroup":"food_culture","hint":"Try protected regional Alpine, sheep-milk, or washed-rind cheeses.","surfaceExample":"Cheddar","abyssalExample":"Pule","answers":[{"name":"Cheddar","score":10,"tier":"Plankton"},{"name":"Mozzarella","score":10,"tier":"Plankton"},{"name":"Parmesan","aliases":["parmigiano","parmigiano reggiano"],"score":10,"tier":"Plankton"},{"name":"Swiss","aliases":["emmental"],"score":10,"tier":"Plankton"},{"name":"Brie","score":10,"tier":"Plankton"},{"name":"Gouda","score":10,"tier":"Plankton"},{"name":"Feta","score":10,"tier":"Plankton"},{"name":"Blue Cheese","aliases":["bleu cheese"],"score":10,"tier":"Plankton"},{"name":"Provolone","score":10,"tier":"Plankton"},{"name":"Ricotta","score":10,"tier":"Plankton"},{"name":"American","aliases":["american cheese"],"score":10,"tier":"Plankton"},{"name":"Cream Cheese","score":10,"tier":"Plankton"},{"name":"Pepper Jack","score":10,"tier":"Plankton"},{"name":"Monterey Jack","score":30,"tier":"Schooler"},{"name":"Camembert","score":30,"tier":"Schooler"},{"name":"Gorgonzola","score":30,"tier":"Schooler"},{"name":"Roquefort","score":30,"tier":"Schooler"},{"name":"Gruyère","aliases":["gruyere"],"score":30,"tier":"Schooler"},{"name":"Manchego","score":30,"tier":"Schooler"},{"name":"Pecorino","aliases":["pecorino romano"],"score":30,"tier":"Schooler"},{"name":"Mascarpone","score":30,"tier":"Schooler"},{"name":"Havarti","score":30,"tier":"Schooler"},{"name":"Colby","score":30,"tier":"Schooler"},{"name":"Muenster","score":30,"tier":"Schooler"},{"name":"Asiago","score":30,"tier":"Schooler"},{"name":"Halloumi","score":60,"tier":"Rare"},{"name":"Burrata","score":30,"tier":"Schooler"},{"name":"Fontina","score":60,"tier":"Rare"},{"name":"Edam","score":60,"tier":"Rare"},{"name":"Stilton","score":60,"tier":"Rare"},{"name":"Cotija","score":60,"tier":"Rare"},{"name":"Queso Fresco","score":60,"tier":"Rare"},{"name":"Paneer","score":60,"tier":"Rare"},{"name":"Taleggio","score":85,"tier":"Deep Cut"},{"name":"Comté","aliases":["comte"],"score":85,"tier":"Deep Cut"},{"name":"Raclette","score":60,"tier":"Rare"},{"name":"Jarlsberg","score":60,"tier":"Rare"},{"name":"Limburger","score":60,"tier":"Rare"},{"name":"Wensleydale","score":85,"tier":"Deep Cut"},{"name":"Mimolette","score":85,"tier":"Deep Cut"},{"name":"Reblochon","score":85,"tier":"Deep Cut"},{"name":"Epoisses","aliases":["époisses"],"score":100,"tier":"One in a Krillion"},{"name":"Brunost","aliases":["gjetost"],"score":100,"tier":"One in a Krillion"},{"name":"Oscypek","score":100,"tier":"One in a Krillion"},{"name":"Bitto","score":100,"tier":"One in a Krillion"},{"name":"Pule","score":100,"tier":"One in a Krillion"},{"name":"Casu Marzu","score":15,"tier":"Too Clever"},{"name":"Tête de Moine","aliases":["tete de moine"],"score":100,"tier":"One in a Krillion"}]},{"id":"dog-breeds","prompt":"Name a dog breed","category":"Animals","themeGroup":"animals","hint":"Think of ancient sighthounds, Nordic spitzes, or rare herding breeds.","surfaceExample":"Golden Retriever","abyssalExample":"Azawakh","answers":[{"name":"Golden Retriever","score":10,"tier":"Plankton"},{"name":"Labrador Retriever","aliases":["labrador","lab"],"score":10,"tier":"Plankton"},{"name":"German Shepherd","score":10,"tier":"Plankton"},{"name":"Poodle","score":10,"tier":"Plankton"},{"name":"Bulldog","aliases":["french bulldog"],"score":10,"tier":"Plankton"},{"name":"Beagle","score":10,"tier":"Plankton"},{"name":"Chihuahua","score":10,"tier":"Plankton"},{"name":"Dachshund","score":10,"tier":"Plankton"},{"name":"Siberian Husky","aliases":["husky"],"score":10,"tier":"Plankton"},{"name":"Pug","score":10,"tier":"Plankton"},{"name":"Rottweiler","score":10,"tier":"Plankton"},{"name":"Boxer","score":10,"tier":"Plankton"},{"name":"Corgi","aliases":["pembroke welsh corgi"],"score":10,"tier":"Plankton"},{"name":"Shih Tzu","score":10,"tier":"Plankton"},{"name":"Border Collie","score":30,"tier":"Schooler"},{"name":"Dalmatian","score":10,"tier":"Plankton"},{"name":"Pitbull","aliases":["pit bull"],"score":10,"tier":"Plankton"},{"name":"Doberman","score":30,"tier":"Schooler"},{"name":"Great Dane","score":30,"tier":"Schooler"},{"name":"Pomeranian","score":30,"tier":"Schooler"},{"name":"Australian Shepherd","score":30,"tier":"Schooler"},{"name":"Shiba Inu","score":30,"tier":"Schooler"},{"name":"Cocker Spaniel","score":30,"tier":"Schooler"},{"name":"Basset Hound","score":30,"tier":"Schooler"},{"name":"Greyhound","score":30,"tier":"Schooler"},{"name":"Akita","score":30,"tier":"Schooler"},{"name":"Samoyed","score":30,"tier":"Schooler"},{"name":"Maltese","score":30,"tier":"Schooler"},{"name":"Yorkshire Terrier","aliases":["yorkie"],"score":30,"tier":"Schooler"},{"name":"Whippet","score":60,"tier":"Rare"},{"name":"Papillon","score":60,"tier":"Rare"},{"name":"Basenji","score":60,"tier":"Rare"},{"name":"Borzoi","score":60,"tier":"Rare"},{"name":"Saluki","score":85,"tier":"Deep Cut"},{"name":"Komondor","score":85,"tier":"Deep Cut"},{"name":"Puli","score":85,"tier":"Deep Cut"},{"name":"Xoloitzcuintli","aliases":["xolo"],"score":15,"tier":"Too Clever"},{"name":"Afghan Hound","score":60,"tier":"Rare"},{"name":"Irish Wolfhound","score":60,"tier":"Rare"},{"name":"Rhodesian Ridgeback","score":60,"tier":"Rare"},{"name":"Schipperke","score":85,"tier":"Deep Cut"},{"name":"Keeshond","score":85,"tier":"Deep Cut"},{"name":"Bergamasco","score":100,"tier":"One in a Krillion"},{"name":"Lundehund","aliases":["norwegian lundehund"],"score":100,"tier":"One in a Krillion"},{"name":"Azawakh","score":100,"tier":"One in a Krillion"},{"name":"Canaan Dog","score":100,"tier":"One in a Krillion"},{"name":"Mudi","score":100,"tier":"One in a Krillion"},{"name":"Otterhound","score":100,"tier":"One in a Krillion"},{"name":"Chinook","score":100,"tier":"One in a Krillion"},{"name":"Telomian","score":100,"tier":"One in a Krillion"}]},{"id":"world-capitals-not-largest","prompt":"Name a national capital that is NOT its country's largest city","category":"Geography","themeGroup":"geography","hint":"Think of planned capitals like Canberra or Brasília, or administrative capitals.","surfaceExample":"Washington, D.C.","abyssalExample":"Ngerulmud","answers":[{"name":"Washington, D.C.","aliases":["washington dc","washington"],"score":10,"tier":"Plankton"},{"name":"Ottawa","score":10,"tier":"Plankton"},{"name":"Canberra","score":10,"tier":"Plankton"},{"name":"Brasília","aliases":["brasilia"],"score":30,"tier":"Schooler"},{"name":"Bern","aliases":["berne"],"score":30,"tier":"Schooler"},{"name":"Ankara","score":30,"tier":"Schooler"},{"name":"Wellington","score":30,"tier":"Schooler"},{"name":"Islamabad","score":30,"tier":"Schooler"},{"name":"New Delhi","aliases":["delhi"],"score":30,"tier":"Schooler"},{"name":"Abu Dhabi","score":30,"tier":"Schooler"},{"name":"Hanoi","score":30,"tier":"Schooler"},{"name":"Pretoria","score":60,"tier":"Rare"},{"name":"Abuja","score":60,"tier":"Rare"},{"name":"Rabat","score":60,"tier":"Rare"},{"name":"Sucre","score":85,"tier":"Deep Cut"},{"name":"Dodoma","score":85,"tier":"Deep Cut"},{"name":"Yamoussoukro","score":85,"tier":"Deep Cut"},{"name":"Naypyidaw","score":85,"tier":"Deep Cut"},{"name":"Valletta","score":85,"tier":"Deep Cut"},{"name":"Belmopan","score":100,"tier":"One in a Krillion"},{"name":"Gitega","score":100,"tier":"One in a Krillion"},{"name":"Palikir","score":100,"tier":"One in a Krillion"},{"name":"Ngerulmud","score":100,"tier":"One in a Krillion"},{"name":"Sri Jayawardenepura Kotte","aliases":["kotte"],"score":100,"tier":"One in a Krillion"},{"name":"Lilongwe","score":85,"tier":"Deep Cut"},{"name":"Yaoundé","aliases":["yaounde"],"score":85,"tier":"Deep Cut"}]},{"id":"olympic-sports","prompt":"Name an Olympic sport or discipline","category":"Sports","themeGroup":"food_culture","hint":"Think of modern pentathlon, winter sliders, or discontinued/newly added Olympic events.","surfaceExample":"Swimming","abyssalExample":"Roque","answers":[{"name":"Swimming","score":10,"tier":"Plankton"},{"name":"Gymnastics","score":10,"tier":"Plankton"},{"name":"Track and Field","aliases":["athletics","running"],"score":10,"tier":"Plankton"},{"name":"Basketball","score":10,"tier":"Plankton"},{"name":"Soccer","aliases":["football"],"score":10,"tier":"Plankton"},{"name":"Tennis","score":10,"tier":"Plankton"},{"name":"Volleyball","score":10,"tier":"Plankton"},{"name":"Boxing","score":10,"tier":"Plankton"},{"name":"Cycling","score":10,"tier":"Plankton"},{"name":"Rowing","score":30,"tier":"Schooler"},{"name":"Fencing","score":30,"tier":"Schooler"},{"name":"Archery","score":30,"tier":"Schooler"},{"name":"Figure Skating","score":10,"tier":"Plankton"},{"name":"Ice Hockey","score":10,"tier":"Plankton"},{"name":"Skiing","aliases":["alpine skiing"],"score":10,"tier":"Plankton"},{"name":"Snowboarding","score":30,"tier":"Schooler"},{"name":"Curling","score":30,"tier":"Schooler"},{"name":"Badminton","score":30,"tier":"Schooler"},{"name":"Table Tennis","aliases":["ping pong"],"score":30,"tier":"Schooler"},{"name":"Wrestling","score":30,"tier":"Schooler"},{"name":"Judo","score":30,"tier":"Schooler"},{"name":"Taekwondo","score":30,"tier":"Schooler"},{"name":"Weightlifting","score":30,"tier":"Schooler"},{"name":"Diving","score":30,"tier":"Schooler"},{"name":"Water Polo","score":30,"tier":"Schooler"},{"name":"Sailing","score":60,"tier":"Rare"},{"name":"Equestrian","score":60,"tier":"Rare"},{"name":"Triathlon","score":30,"tier":"Schooler"},{"name":"Handball","score":60,"tier":"Rare"},{"name":"Field Hockey","score":60,"tier":"Rare"},{"name":"Bobsled","aliases":["bobsleigh"],"score":30,"tier":"Schooler"},{"name":"Luge","score":60,"tier":"Rare"},{"name":"Skeleton","score":60,"tier":"Rare"},{"name":"Biathlon","score":60,"tier":"Rare"},{"name":"Modern Pentathlon","score":85,"tier":"Deep Cut"},{"name":"Synchronized Swimming","aliases":["artistic swimming"],"score":60,"tier":"Rare"},{"name":"Steeplechase","score":85,"tier":"Deep Cut"},{"name":"Canoe Slalom","aliases":["kayaking","canoeing"],"score":85,"tier":"Deep Cut"},{"name":"Trampoline","score":60,"tier":"Rare"},{"name":"Speed Skating","score":60,"tier":"Rare"},{"name":"Nordic Combined","score":85,"tier":"Deep Cut"},{"name":"Breakdancing","aliases":["breaking"],"score":60,"tier":"Rare"},{"name":"Sport Climbing","aliases":["climbing"],"score":60,"tier":"Rare"},{"name":"Skateboarding","score":30,"tier":"Schooler"},{"name":"Surfing","score":30,"tier":"Schooler"},{"name":"Rugby Sevens","aliases":["rugby"],"score":60,"tier":"Rare"},{"name":"Ski Mountaineering","score":100,"tier":"One in a Krillion"},{"name":"Race Walking","score":85,"tier":"Deep Cut"},{"name":"Rhythmic Gymnastics","score":85,"tier":"Deep Cut"},{"name":"Tug of War","score":15,"tier":"Too Clever"},{"name":"Basque Pelota","score":100,"tier":"One in a Krillion"},{"name":"Jeu de Paume","score":100,"tier":"One in a Krillion"},{"name":"Roque","score":100,"tier":"One in a Krillion"},{"name":"Golf","score":30,"tier":"Schooler"},{"name":"Shooting","score":30,"tier":"Schooler"}]},{"id":"mythological-creatures","prompt":"Name a mythological or legendary creature","category":"Mythology","themeGroup":"history_myth","hint":"Look beyond Greek dragons and unicorns—Japanese yokai, Norse, or Mesopotamian lore.","surfaceExample":"Dragon","abyssalExample":"Nuckelavee","answers":[{"name":"Dragon","score":10,"tier":"Plankton"},{"name":"Unicorn","score":10,"tier":"Plankton"},{"name":"Phoenix","score":10,"tier":"Plankton"},{"name":"Mermaid","score":10,"tier":"Plankton"},{"name":"Griffin","aliases":["gryphon"],"score":10,"tier":"Plankton"},{"name":"Centaur","score":10,"tier":"Plankton"},{"name":"Minotaur","score":10,"tier":"Plankton"},{"name":"Pegasus","score":10,"tier":"Plankton"},{"name":"Hydra","score":30,"tier":"Schooler"},{"name":"Kraken","score":30,"tier":"Schooler"},{"name":"Sphinx","score":30,"tier":"Schooler"},{"name":"Cerberus","score":30,"tier":"Schooler"},{"name":"Werewolf","score":10,"tier":"Plankton"},{"name":"Vampire","score":10,"tier":"Plankton"},{"name":"Cyclops","score":30,"tier":"Schooler"},{"name":"Medusa","aliases":["gorgon"],"score":30,"tier":"Schooler"},{"name":"Chimera","score":30,"tier":"Schooler"},{"name":"Basilisk","score":30,"tier":"Schooler"},{"name":"Banshee","score":30,"tier":"Schooler"},{"name":"Yeti","score":30,"tier":"Schooler"},{"name":"Bigfoot","aliases":["sasquatch"],"score":10,"tier":"Plankton"},{"name":"Loch Ness Monster","aliases":["nessie"],"score":30,"tier":"Schooler"},{"name":"Golem","score":60,"tier":"Rare"},{"name":"Harpy","score":60,"tier":"Rare"},{"name":"Siren","score":30,"tier":"Schooler"},{"name":"Kitsune","score":60,"tier":"Rare"},{"name":"Tengu","score":85,"tier":"Deep Cut"},{"name":"Kappa","score":85,"tier":"Deep Cut"},{"name":"Thunderbird","score":60,"tier":"Rare"},{"name":"Chupacabra","score":30,"tier":"Schooler"},{"name":"Manticore","score":85,"tier":"Deep Cut"},{"name":"Leviathan","score":60,"tier":"Rare"},{"name":"Behemoth","score":60,"tier":"Rare"},{"name":"Jörmungandr","aliases":["jormungandr"],"score":85,"tier":"Deep Cut"},{"name":"Fenrir","score":60,"tier":"Rare"},{"name":"Sleipnir","score":85,"tier":"Deep Cut"},{"name":"Kelpie","score":85,"tier":"Deep Cut"},{"name":"Selkie","score":85,"tier":"Deep Cut"},{"name":"Wendigo","score":60,"tier":"Rare"},{"name":"Skinwalker","score":60,"tier":"Rare"},{"name":"Qilin","aliases":["kirin"],"score":85,"tier":"Deep Cut"},{"name":"Roc","score":85,"tier":"Deep Cut"},{"name":"Simurgh","score":100,"tier":"One in a Krillion"},{"name":"Lamassu","score":100,"tier":"One in a Krillion"},{"name":"Nuckelavee","score":100,"tier":"One in a Krillion"},{"name":"Ammit","score":100,"tier":"One in a Krillion"},{"name":"Baku","score":100,"tier":"One in a Krillion"},{"name":"Tarasque","score":100,"tier":"One in a Krillion"},{"name":"Abaia","score":100,"tier":"One in a Krillion"},{"name":"Fairy","score":10,"tier":"Plankton"},{"name":"Elf","score":10,"tier":"Plankton"},{"name":"Goblin","score":10,"tier":"Plankton"},{"name":"Troll","score":10,"tier":"Plankton"}]},{"id":"rivers-world","prompt":"Name a major river","category":"Geography","themeGroup":"geography","hint":"Look to Siberia, Central Asia, or ancient river basins beyond the Nile and Amazon.","surfaceExample":"Nile","abyssalExample":"Irrawaddy","answers":[{"name":"Nile","aliases":["nile river"],"score":10,"tier":"Plankton"},{"name":"Amazon","aliases":["amazon river"],"score":10,"tier":"Plankton"},{"name":"Mississippi","aliases":["mississippi river"],"score":10,"tier":"Plankton"},{"name":"Thames","aliases":["river thames"],"score":10,"tier":"Plankton"},{"name":"Seine","score":10,"tier":"Plankton"},{"name":"Danube","score":30,"tier":"Schooler"},{"name":"Yangtze","score":30,"tier":"Schooler"},{"name":"Ganges","score":30,"tier":"Schooler"},{"name":"Rhine","score":30,"tier":"Schooler"},{"name":"Colorado","aliases":["colorado river"],"score":30,"tier":"Schooler"},{"name":"Rio Grande","score":30,"tier":"Schooler"},{"name":"Congo","aliases":["congo river"],"score":30,"tier":"Schooler"},{"name":"Mekong","score":60,"tier":"Rare"},{"name":"Euphrates","score":30,"tier":"Schooler"},{"name":"Tigris","score":30,"tier":"Schooler"},{"name":"Yellow River","aliases":["huang he"],"score":60,"tier":"Rare"},{"name":"Volga","score":60,"tier":"Rare"},{"name":"Indus","score":60,"tier":"Rare"},{"name":"Zambezi","score":60,"tier":"Rare"},{"name":"Niger","aliases":["niger river"],"score":60,"tier":"Rare"},{"name":"Orinoco","score":85,"tier":"Deep Cut"},{"name":"Loire","score":85,"tier":"Deep Cut"},{"name":"Po","aliases":["po river"],"score":60,"tier":"Rare"},{"name":"Tiber","score":60,"tier":"Rare"},{"name":"Jordan","aliases":["jordan river"],"score":60,"tier":"Rare"},{"name":"Yukon","score":60,"tier":"Rare"},{"name":"Mackenzie","score":85,"tier":"Deep Cut"},{"name":"Lena","score":85,"tier":"Deep Cut"},{"name":"Yenisei","score":85,"tier":"Deep Cut"},{"name":"Ob","score":85,"tier":"Deep Cut"},{"name":"Amur","score":85,"tier":"Deep Cut"},{"name":"Brahmaputra","score":85,"tier":"Deep Cut"},{"name":"Irrawaddy","aliases":["ayeyarwady"],"score":100,"tier":"One in a Krillion"},{"name":"Paraná","aliases":["parana"],"score":85,"tier":"Deep Cut"},{"name":"São Francisco","aliases":["sao francisco"],"score":100,"tier":"One in a Krillion"},{"name":"Murray","aliases":["murray river"],"score":85,"tier":"Deep Cut"},{"name":"Darling","score":85,"tier":"Deep Cut"},{"name":"Okavango","score":100,"tier":"One in a Krillion"},{"name":"Amu Darya","score":100,"tier":"One in a Krillion"},{"name":"Syr Darya","score":100,"tier":"One in a Krillion"},{"name":"Salween","score":100,"tier":"One in a Krillion"},{"name":"Kolyma","score":100,"tier":"One in a Krillion"},{"name":"Limpopo","score":100,"tier":"One in a Krillion"},{"name":"Vistula","score":100,"tier":"One in a Krillion"},{"name":"Dnieper","score":85,"tier":"Deep Cut"},{"name":"Don","score":85,"tier":"Deep Cut"},{"name":"Shatt al-Arab","score":100,"tier":"One in a Krillion"},{"name":"Hudson","score":30,"tier":"Schooler"},{"name":"Missouri","score":30,"tier":"Schooler"},{"name":"Potomac","score":30,"tier":"Schooler"},{"name":"Columbia","score":30,"tier":"Schooler"}]},{"id":"unique-mammals","prompt":"Name a mammal native to Australia or Madagascar","category":"Wildlife","themeGroup":"animals","hint":"Beyond kangaroos and lemurs—think of egg-laying monotremes or nocturnal fossa.","surfaceExample":"Kangaroo","abyssalExample":"Numbat","answers":[{"name":"Kangaroo","score":10,"tier":"Plankton"},{"name":"Koala","score":10,"tier":"Plankton"},{"name":"Platypus","score":15,"tier":"Too Clever"},{"name":"Wombat","score":30,"tier":"Schooler"},{"name":"Tasmanian Devil","score":30,"tier":"Schooler"},{"name":"Echidna","score":30,"tier":"Schooler"},{"name":"Wallaby","score":30,"tier":"Schooler"},{"name":"Ring-tailed Lemur","aliases":["lemur"],"score":10,"tier":"Plankton"},{"name":"Quokka","score":15,"tier":"Too Clever"},{"name":"Sugar Glider","score":30,"tier":"Schooler"},{"name":"Dingo","score":30,"tier":"Schooler"},{"name":"Fossa","score":85,"tier":"Deep Cut"},{"name":"Aye-Aye","aliases":["aye aye"],"score":60,"tier":"Rare"},{"name":"Bilby","score":85,"tier":"Deep Cut"},{"name":"Quoll","score":85,"tier":"Deep Cut"},{"name":"Numbat","score":100,"tier":"One in a Krillion"},{"name":"Bandicoot","score":60,"tier":"Rare"},{"name":"Tenrec","score":100,"tier":"One in a Krillion"},{"name":"Indri","score":85,"tier":"Deep Cut"},{"name":"Sifaka","score":85,"tier":"Deep Cut"},{"name":"Potoroo","score":100,"tier":"One in a Krillion"},{"name":"Tree Kangaroo","score":60,"tier":"Rare"},{"name":"Mouse Lemur","score":85,"tier":"Deep Cut"},{"name":"Dugong","score":60,"tier":"Rare"},{"name":"Cuscus","score":100,"tier":"One in a Krillion"},{"name":"Kowari","score":100,"tier":"One in a Krillion"}]},{"id":"famous-landmarks","prompt":"Name an iconic historical monument or ancient wonder","category":"History","themeGroup":"history_myth","hint":"Try rock-hewn churches, desert stepwells, or Pacific basalt cities.","surfaceExample":"Eiffel Tower","abyssalExample":"Nan Madol","answers":[{"name":"Eiffel Tower","score":10,"tier":"Plankton"},{"name":"Statue of Liberty","score":10,"tier":"Plankton"},{"name":"Great Wall of China","aliases":["great wall"],"score":10,"tier":"Plankton"},{"name":"Taj Mahal","score":10,"tier":"Plankton"},{"name":"Colosseum","score":10,"tier":"Plankton"},{"name":"Pyramids of Giza","aliases":["great pyramid","pyramids"],"score":10,"tier":"Plankton"},{"name":"Machu Picchu","score":10,"tier":"Plankton"},{"name":"Big Ben","score":10,"tier":"Plankton"},{"name":"Stonehenge","score":10,"tier":"Plankton"},{"name":"Petra","score":30,"tier":"Schooler"},{"name":"Angkor Wat","score":30,"tier":"Schooler"},{"name":"Acropolis","aliases":["parthenon"],"score":30,"tier":"Schooler"},{"name":"Sagrada Família","aliases":["sagrada familia"],"score":30,"tier":"Schooler"},{"name":"Chichen Itza","score":30,"tier":"Schooler"},{"name":"Hagia Sophia","score":60,"tier":"Rare"},{"name":"Alhambra","score":60,"tier":"Rare"},{"name":"Mont-Saint-Michel","aliases":["mont saint michel"],"score":60,"tier":"Rare"},{"name":"Teotihuacan","score":60,"tier":"Rare"},{"name":"Borobudur","score":85,"tier":"Deep Cut"},{"name":"Bagan","score":85,"tier":"Deep Cut"},{"name":"Potala Palace","score":60,"tier":"Rare"},{"name":"Moai","aliases":["easter island"],"score":60,"tier":"Rare"},{"name":"Pont du Gard","score":85,"tier":"Deep Cut"},{"name":"Great Mosque of Djenné","aliases":["djenne"],"score":85,"tier":"Deep Cut"},{"name":"Nan Madol","score":100,"tier":"One in a Krillion"},{"name":"Lalibela","score":100,"tier":"One in a Krillion"},{"name":"Ellora Caves","score":85,"tier":"Deep Cut"},{"name":"Göbekli Tepe","aliases":["gobekli tepe"],"score":85,"tier":"Deep Cut"},{"name":"Chand Baori","score":100,"tier":"One in a Krillion"},{"name":"Newgrange","score":85,"tier":"Deep Cut"},{"name":"Skara Brae","score":100,"tier":"One in a Krillion"},{"name":"Sigiriya","score":85,"tier":"Deep Cut"},{"name":"Derinkuyu","score":100,"tier":"One in a Krillion"}]},{"id":"nobel-laureates","prompt":"Name a Nobel Prize laureate","category":"History","themeGroup":"history_myth","hint":"Look beyond Einstein and Marie Curie—try literature, peace, or physiology pioneers.","surfaceExample":"Albert Einstein","abyssalExample":"Grazia Deledda","answers":[{"name":"Albert Einstein","aliases":["einstein"],"score":10,"tier":"Plankton"},{"name":"Marie Curie","aliases":["curie"],"score":10,"tier":"Plankton"},{"name":"Martin Luther King Jr.","aliases":["mlk","martin luther king"],"score":10,"tier":"Plankton"},{"name":"Nelson Mandela","score":10,"tier":"Plankton"},{"name":"Barack Obama","score":10,"tier":"Plankton"},{"name":"Malala Yousafzai","aliases":["malala"],"score":10,"tier":"Plankton"},{"name":"Mother Teresa","score":10,"tier":"Plankton"},{"name":"Richard Feynman","aliases":["feynman"],"score":30,"tier":"Schooler"},{"name":"Niels Bohr","aliases":["bohr"],"score":30,"tier":"Schooler"},{"name":"Ernest Hemingway","aliases":["hemingway"],"score":30,"tier":"Schooler"},{"name":"Bob Dylan","score":15,"tier":"Too Clever"},{"name":"Alexander Fleming","aliases":["fleming"],"score":30,"tier":"Schooler"},{"name":"Max Planck","aliases":["planck"],"score":60,"tier":"Rare"},{"name":"Werner Heisenberg","aliases":["heisenberg"],"score":60,"tier":"Rare"},{"name":"Erwin Schrödinger","aliases":["schrodinger"],"score":60,"tier":"Rare"},{"name":"Gabriel García Márquez","aliases":["garcia marquez"],"score":60,"tier":"Rare"},{"name":"Toni Morrison","score":60,"tier":"Rare"},{"name":"Winston Churchill","aliases":["churchill"],"score":30,"tier":"Schooler"},{"name":"Pierre Curie","score":60,"tier":"Rare"},{"name":"Linus Pauling","score":60,"tier":"Rare"},{"name":"John Bardeen","score":85,"tier":"Deep Cut"},{"name":"Kazuo Ishiguro","score":60,"tier":"Rare"},{"name":"Olga Tokarczuk","score":85,"tier":"Deep Cut"},{"name":"Annie Ernaux","score":85,"tier":"Deep Cut"},{"name":"Tu Youyou","score":85,"tier":"Deep Cut"},{"name":"Barbara McClintock","score":85,"tier":"Deep Cut"},{"name":"Subrahmanyan Chandrasekhar","aliases":["chandrasekhar"],"score":85,"tier":"Deep Cut"},{"name":"Hideki Yukawa","score":100,"tier":"One in a Krillion"},{"name":"Hermann Hesse","score":85,"tier":"Deep Cut"},{"name":"Wislawa Szymborska","score":100,"tier":"One in a Krillion"},{"name":"Wangari Maathai","score":85,"tier":"Deep Cut"},{"name":"Svante Arrhenius","score":100,"tier":"One in a Krillion"},{"name":"Gerty Cori","score":100,"tier":"One in a Krillion"},{"name":"Katalin Karikó","aliases":["katalin kariko"],"score":60,"tier":"Rare"},{"name":"Grazia Deledda","score":100,"tier":"One in a Krillion"},{"name":"Bertha von Suttner","score":100,"tier":"One in a Krillion"},{"name":"Sully Prudhomme","score":100,"tier":"One in a Krillion"}]},{"id":"classic-video-games","prompt":"Name a best-selling or iconic video game released before 2010","category":"Gaming","themeGroup":"cinema_gaming","hint":"Skip Mario & Tetris—try cult RPGs, dreamcast classics, or 90s PC strategy gems.","surfaceExample":"Super Mario Bros.","abyssalExample":"Panzer Dragoon Saga","answers":[{"name":"Super Mario Bros.","aliases":["mario","super mario"],"score":10,"tier":"Plankton"},{"name":"Tetris","score":10,"tier":"Plankton"},{"name":"Pac-Man","aliases":["pacman"],"score":10,"tier":"Plankton"},{"name":"Minecraft","score":15,"tier":"Too Clever"},{"name":"Grand Theft Auto: San Andreas","aliases":["gta san andreas","gta"],"score":10,"tier":"Plankton"},{"name":"The Legend of Zelda: Ocarina of Time","aliases":["ocarina of time","zelda"],"score":10,"tier":"Plankton"},{"name":"Pokemon Red","aliases":["pokemon","pokemon blue"],"score":10,"tier":"Plankton"},{"name":"Halo: Combat Evolved","aliases":["halo"],"score":10,"tier":"Plankton"},{"name":"Half-Life 2","aliases":["half life","half-life"],"score":30,"tier":"Schooler"},{"name":"Portal","score":30,"tier":"Schooler"},{"name":"Chrono Trigger","score":60,"tier":"Rare"},{"name":"Final Fantasy VII","aliases":["final fantasy 7","ff7"],"score":30,"tier":"Schooler"},{"name":"Metal Gear Solid","score":30,"tier":"Schooler"},{"name":"Shadow of the Colossus","score":60,"tier":"Rare"},{"name":"EarthBound","aliases":["mother 2"],"score":60,"tier":"Rare"},{"name":"Deus Ex","score":60,"tier":"Rare"},{"name":"BioShock","score":30,"tier":"Schooler"},{"name":"World of Warcraft","aliases":["wow"],"score":10,"tier":"Plankton"},{"name":"StarCraft","score":30,"tier":"Schooler"},{"name":"Age of Empires II","aliases":["age of empires"],"score":30,"tier":"Schooler"},{"name":"System Shock 2","score":85,"tier":"Deep Cut"},{"name":"Grim Fandango","score":85,"tier":"Deep Cut"},{"name":"Shenmue","score":85,"tier":"Deep Cut"},{"name":"Okami","score":60,"tier":"Rare"},{"name":"Ico","score":85,"tier":"Deep Cut"},{"name":"Planescape: Torment","score":100,"tier":"One in a Krillion"},{"name":"Valkyrie Profile","score":100,"tier":"One in a Krillion"},{"name":"Panzer Dragoon Saga","score":100,"tier":"One in a Krillion"},{"name":"Skies of Arcadia","score":100,"tier":"One in a Krillion"},{"name":"Suikoden II","aliases":["suikoden 2"],"score":100,"tier":"One in a Krillion"},{"name":"Klonoa","score":100,"tier":"One in a Krillion"},{"name":"Vib-Ribbon","score":100,"tier":"One in a Krillion"},{"name":"Sonic the Hedgehog","aliases":["sonic"],"score":10,"tier":"Plankton"},{"name":"Doom","score":10,"tier":"Plankton"},{"name":"Quake","score":30,"tier":"Schooler"},{"name":"Counter-Strike","score":10,"tier":"Plankton"},{"name":"Super Smash Bros. Melee","aliases":["melee"],"score":30,"tier":"Schooler"}]},{"id":"ocean-animals-general","prompt":"Name a marine mammal, reptile, or bird","category":"Marine Biology","themeGroup":"animals","hint":"Think beyond dolphins and whales—try sea otters, marine iguanas, or rare porpoises.","surfaceExample":"Dolphin","abyssalExample":"Vaquita","answers":[{"name":"Dolphin","aliases":["bottlenose dolphin"],"score":10,"tier":"Plankton"},{"name":"Blue Whale","aliases":["whale"],"score":10,"tier":"Plankton"},{"name":"Orca","aliases":["killer whale"],"score":10,"tier":"Plankton"},{"name":"Humpback Whale","score":30,"tier":"Schooler"},{"name":"Sea Turtle","aliases":["green sea turtle","leatherback"],"score":10,"tier":"Plankton"},{"name":"Penguin","aliases":["emperor penguin"],"score":10,"tier":"Plankton"},{"name":"Seal","aliases":["harbor seal"],"score":10,"tier":"Plankton"},{"name":"Sea Lion","score":10,"tier":"Plankton"},{"name":"Walrus","score":10,"tier":"Plankton"},{"name":"Manatee","score":30,"tier":"Schooler"},{"name":"Sea Otter","score":30,"tier":"Schooler"},{"name":"Beluga Whale","aliases":["beluga"],"score":30,"tier":"Schooler"},{"name":"Narwhal","score":15,"tier":"Too Clever"},{"name":"Polar Bear","score":15,"tier":"Too Clever"},{"name":"Albatross","score":60,"tier":"Rare"},{"name":"Puffin","score":30,"tier":"Schooler"},{"name":"Pelican","score":30,"tier":"Schooler"},{"name":"Cormorant","score":60,"tier":"Rare"},{"name":"Marine Iguana","score":60,"tier":"Rare"},{"name":"Dugong","score":60,"tier":"Rare"},{"name":"Elephant Seal","score":60,"tier":"Rare"},{"name":"Leopard Seal","score":60,"tier":"Rare"},{"name":"Minke Whale","score":85,"tier":"Deep Cut"},{"name":"Sei Whale","score":85,"tier":"Deep Cut"},{"name":"Bowhead Whale","score":85,"tier":"Deep Cut"},{"name":"Sea Snake","aliases":["yellow-bellied sea snake"],"score":60,"tier":"Rare"},{"name":"Vaquita","score":100,"tier":"One in a Krillion","fact":"The world's rarest marine mammal, native to the Gulf of California."},{"name":"Irrawaddy Dolphin","score":100,"tier":"One in a Krillion"},{"name":"Weddell Seal","score":85,"tier":"Deep Cut"},{"name":"Crabeater Seal","score":100,"tier":"One in a Krillion"},{"name":"Petrel","aliases":["storm petrel"],"score":85,"tier":"Deep Cut"},{"name":"Booby","aliases":["blue-footed booby"],"score":60,"tier":"Rare"},{"name":"Frigatebird","score":85,"tier":"Deep Cut"},{"name":"Guillemot","score":100,"tier":"One in a Krillion"},{"name":"Auk","score":100,"tier":"One in a Krillion"}]},{"id":"coffee-drinks","prompt":"Name a coffee drink","category":"Culinary","themeGroup":"food_culture","hint":"Consider traditional Italian bar drinks, Vietnamese, or Scandinavian styles.","surfaceExample":"Latte","abyssalExample":"Bicerin","answers":[{"name":"Espresso","score":10,"tier":"Plankton"},{"name":"Latte","aliases":["caffe latte"],"score":10,"tier":"Plankton"},{"name":"Cappuccino","score":10,"tier":"Plankton"},{"name":"Americano","score":10,"tier":"Plankton"},{"name":"Mocha","score":10,"tier":"Plankton"},{"name":"Macchiato","score":30,"tier":"Schooler"},{"name":"Cold Brew","score":10,"tier":"Plankton"},{"name":"Iced Coffee","score":10,"tier":"Plankton"},{"name":"Flat White","score":30,"tier":"Schooler"},{"name":"Frappuccino","score":10,"tier":"Plankton"},{"name":"Cortado","score":30,"tier":"Schooler"},{"name":"Affogato","score":30,"tier":"Schooler"},{"name":"Turkish Coffee","score":30,"tier":"Schooler"},{"name":"Irish Coffee","score":30,"tier":"Schooler"},{"name":"Ristretto","score":60,"tier":"Rare"},{"name":"Lungo","score":60,"tier":"Rare"},{"name":"Red Eye","score":60,"tier":"Rare"},{"name":"Pour Over","score":30,"tier":"Schooler"},{"name":"French Press","score":30,"tier":"Schooler"},{"name":"Café au Lait","aliases":["cafe au lait"],"score":30,"tier":"Schooler"},{"name":"Vietnamese Iced Coffee","aliases":["ca phe sua da"],"score":60,"tier":"Rare"},{"name":"Doppio","score":60,"tier":"Rare"},{"name":"Con Panna","aliases":["espresso con panna"],"score":85,"tier":"Deep Cut"},{"name":"Breve","score":85,"tier":"Deep Cut"},{"name":"Gibraltar","score":85,"tier":"Deep Cut"},{"name":"Romano","aliases":["espresso romano"],"score":85,"tier":"Deep Cut"},{"name":"Café Cubano","aliases":["cortadito","cafecito"],"score":85,"tier":"Deep Cut"},{"name":"Freddo Espresso","score":85,"tier":"Deep Cut"},{"name":"Pharisäer","aliases":["pharisaer"],"score":100,"tier":"One in a Krillion"},{"name":"Bicerin","score":100,"tier":"One in a Krillion"},{"name":"Mazagran","score":100,"tier":"One in a Krillion"},{"name":"Kopi Joss","score":100,"tier":"One in a Krillion"},{"name":"Caffè Marocchino","aliases":["marocchino"],"score":100,"tier":"One in a Krillion"},{"name":"Egg Coffee","aliases":["ca phe trung"],"score":85,"tier":"Deep Cut"},{"name":"Kaffeost","score":100,"tier":"One in a Krillion"}]}];
+
+    const OCEAN_ZONES = [
+      { name: "Sunlight Zone", subtitle: "0m · Reef Shelf", minDepth: 0, accentHex: "#38BDF8" },
+      { name: "Twilight Zone", subtitle: "200m · Mesopelagic", minDepth: 200, accentHex: "#22D3EE" },
+      { name: "Midnight Zone", subtitle: "1,000m · Bathypelagic", minDepth: 1000, accentHex: "#818CF8" },
+      { name: "Abyssal Zone", subtitle: "4,000m · Thermal Vents", minDepth: 4000, accentHex: "#E879F9" },
+      { name: "Hadal Trench", subtitle: "6,000m+ · Deep Core", minDepth: 6000, accentHex: "#FACC15" },
+    ];
+
+    const THEME_PACKS = [
+      { id: "science", name: "Science & Cosmos", subtitle: "Elements, moons, clouds & bones" },
+      { id: "geography", name: "World Geography", subtitle: "Nations, capitals, deserts & rivers" },
+      { id: "animals", name: "Animals & Ocean", subtitle: "Deep-sea fauna, dogs & dinosaurs" },
+      { id: "cinema_gaming", name: "Movies & Gaming", subtitle: "Animation, consoles & tabletop" },
+      { id: "history_myth", name: "History & Myth", subtitle: "Nobelists, legends & landmarks" },
+      { id: "food_culture", name: "Food & Culture", subtitle: "Pasta, cheese, coffee, music & sports" },
+    ];
+
+    const TIER_STYLES = {
+      "One in a Krillion": { color: "#FDE047", particle: "#FACC15", emoji: "👑" },
+      "Deep Cut": { color: "#F0ABFC", particle: "#E879F9", emoji: "💎" },
+      "Rare": { color: "#67E8F9", particle: "#22D3EE", emoji: "🌊" },
+      "Schooler": { color: "#6EE7B7", particle: "#34D399", emoji: "🐟" },
+      "Too Clever": { color: "#FDBA74", particle: "#FB923C", emoji: "😏" },
+      "Plankton": { color: "#E2E8F0", particle: "#CBD5E1", emoji: "🦠" },
+      "Missed": { color: "#FDA4AF", particle: "#FB7185", emoji: "⚓" },
+    };
+
+    const STORAGE_KEY = "angelfish_html_stats_v1";
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return { bestDepth: 0, bestScore: 0, totalDives: 0, dailyStreak: 0, lastDailyDate: null, completedDaily: {}, rareVault: [], recentDives: [] };
+    }
+    function saveStats(st) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch {}
+    }
+
+    function getUtcDateKey(offset = 0) {
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() + offset);
+      return d.toISOString().slice(0, 10);
+    }
+    function getCountdownStr() {
+      const now = new Date();
+      const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+      const sec = Math.max(0, Math.floor((next - now.getTime()) / 1000));
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+    function seededHash(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+    function getDailyPrompts(dateKey) {
+      let s = seededHash("pelagia-daily-" + dateKey);
+      const copy = [...PROMPT_BANK];
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        const j = s % (i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, 7);
+    }
+    function getThemedPrompts(themeId) {
+      const f = PROMPT_BANK.filter(p => p.themeGroup === themeId);
+      if (f.length >= 5) return f.slice(0, 5);
+      return [...f, ...PROMPT_BANK.filter(p => p.themeGroup !== themeId)].slice(0, 5);
+    }
+    function getZoneForDepth(d) {
+      for (let i = OCEAN_ZONES.length - 1; i >= 0; i--) if (d >= OCEAN_ZONES[i].minDepth) return OCEAN_ZONES[i];
+      return OCEAN_ZONES[0];
+    }
+
+    // Audio Synthesizer
+    let muted = false;
+    let audioCtx = null;
+    function tone(freq, dur, type = "sine", vol = 0.08, delay = 0) {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      } catch {}
+    }
+    function playTierSound(score) {
+      if (score >= 100) [523, 659, 783, 1046, 1318].forEach((f, i) => tone(f, 0.25, "triangle", 0.1, i * 0.06));
+      else if (score >= 60) [440, 554, 659].forEach((f, i) => tone(f, 0.2, "triangle", 0.09, i * 0.07));
+      else if (score > 0) tone(440, 0.16, "sine", 0.08);
+      else tone(175, 0.2, "sawtooth", 0.05);
+    }
+
+    // Local Answer Matcher
+    function normText(s) {
+      return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’`]/g, "")
+        .replace(/\bmt\b/g, "mount").replace(/\bst\b/g, "saint").replace(/[^a-z0-9+#.\s-]/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function stripAffixes(s) {
+      return s.replace(/^(the|a|an|mount|river|lake|sea)\s+/, "")
+        .replace(/\s+(desert|ocean|sea|river|lake|volcano|island|islands|browser|cheese|fruit|fish|shark|dog|play)$/, "").trim();
+    }
+    function lev(a, b) {
+      const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        let prev = dp[0]; dp[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+          const tmp = dp[j];
+          dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+          prev = tmp;
+        }
+      }
+      return dp[b.length];
+    }
+    function evaluateLocal(prompt, raw) {
+      const n = normText(raw), st = stripAffixes(n);
+      if (!n) return { matched: false };
+      for (const ans of prompt.answers) {
+        for (const c of [ans.name, ...(ans.aliases || [])]) {
+          const cn = normText(c), cs = stripAffixes(cn);
+          if (n === cn || n === cs || (st.length >= 2 && (st === cn || st === cs))) return { matched: true, entry: ans };
+        }
+      }
+      let autoMatch = null, suggestion = null, bestD = 99;
+      for (const ans of prompt.answers) {
+        for (const c of [ans.name, ...(ans.aliases || [])]) {
+          const cn = normText(c);
+          if (cn.length < 4) continue;
+          const d = lev(n, cn);
+          if (d === 1 && cn.length >= 5) { autoMatch = ans; break; }
+          if (d <= (cn.length >= 8 ? 2 : 1) && d < bestD) { bestD = d; suggestion = ans.name; }
+        }
+        if (autoMatch) break;
+      }
+      if (autoMatch) return { matched: true, entry: autoMatch };
+      if (suggestion) return { matched: false, suggestion };
+      return { matched: false };
+    }
+
+    // Smooth Ocean Canvas Renderer
+    const canvas = document.getElementById("ocean-canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    let targetDepth = 160, subDockedLeft = true;
+    const cState = { depth: 160, shake: 0, boost: 0, time: 0, subX: 180, subY: 160, particles: [], rings: [] };
+    for (let i = 0; i < 65; i++) {
+      const b = i % 3 === 0;
+      cState.particles.push({
+        x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 14, vy: b ? -(18 + Math.random() * 26) : -(5 + Math.random() * 12),
+        size: b ? 1.5 + Math.random() * 2.5 : 1 + Math.random() * 2, alpha: 0.2 + Math.random() * 0.45,
+        color: b ? "#BAE6FD" : i % 5 === 0 ? "#FACC15" : "#22D3EE", kind: b ? "bubble" : "plankton", life: 0, maxLife: 999
+      });
+    }
+    function triggerBurst(color, intensity) {
+      cState.shake = Math.min(12, cState.shake + intensity * 9);
+      cState.boost = Math.min(1.4, cState.boost + 0.5 + intensity * 0.8);
+      for (let i = 0; i < 22; i++) {
+        const ang = (Math.PI * 2 * i) / 22 + Math.random() * 0.3;
+        const spd = (70 + Math.random() * 170) * (0.6 + intensity * 0.8);
+        cState.particles.push({ x: cState.subX, y: cState.subY, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, size: 2.5 + Math.random()*3, alpha: 0.95, color, kind: "burst", life: 0, maxLife: 0.65 + Math.random()*0.5 });
+      }
+      cState.rings.push({ x: cState.subX, y: cState.subY, r: 22, maxR: 180 + intensity * 140, a: 0.75, color });
+    }
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas(); window.addEventListener("resize", resizeCanvas);
+
+    let lastFrameTs = performance.now();
+    function renderOcean(now) {
+      const dt = Math.min((now - lastFrameTs) / 1000, 0.05); lastFrameTs = now;
+      cState.time += dt;
+      const diff = targetDepth - cState.depth;
+      cState.depth += diff * Math.min(1, dt * 3.8);
+      cState.shake = Math.max(0, cState.shake - dt * 24);
+      cState.boost = Math.max(0, cState.boost - dt * 1.6);
+
+      const w = window.innerWidth, h = window.innerHeight;
+      ctx.save();
+      ctx.translate((Math.random() - 0.5) * cState.shake, (Math.random() - 0.5) * cState.shake);
+      const t = Math.min(1, cState.depth / 6000);
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, `rgb(${Math.round(11 - 8*t)}, ${Math.round(67 - 60*t)}, ${Math.round(102 - 82*t)})`);
+      g.addColorStop(1, `rgb(${Math.round(7 - 6*t)}, ${Math.round(38 - 35*t)}, ${Math.round(66 - 57*t)})`);
+      ctx.fillStyle = g; ctx.fillRect(-20, -20, w + 40, h + 40);
+
+      // Submersible
+      const tx = subDockedLeft ? Math.max(96, Math.min(w * 0.16, 220)) : (w < 640 ? w * 0.5 : w * 0.2);
+      const ty = subDockedLeft ? Math.max(120, h * 0.24) : (w < 640 ? 106 : h * 0.28);
+      cState.subX += (tx - cState.subX) * Math.min(1, dt * 4);
+      cState.subY += (ty - cState.subY) * Math.min(1, dt * 4);
+
+      ctx.save();
+      ctx.translate(cState.subX, cState.subY + Math.sin(cState.time * 2.1) * 6);
+      ctx.rotate(Math.min(0.24, Math.abs(diff) * 0.0008 + cState.boost * 0.12));
+      const bg = ctx.createLinearGradient(34, 2, 290, 40);
+      bg.addColorStop(0, "rgba(253,224,71,0.14)"); bg.addColorStop(1, "rgba(34,211,238,0)");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(32, -4); ctx.lineTo(280, -50); ctx.lineTo(280, 70); ctx.lineTo(32, 10); ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = "#0F385B"; ctx.strokeStyle = "#7DD3FC"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 38, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#164E63"; ctx.beginPath(); ctx.roundRect(-12, -28, 22, 12, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#FDE047"; ctx.beginPath(); ctx.arc(16, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#22D3EE"; ctx.beginPath(); ctx.arc(-6, 0, 3.6, 0, Math.PI * 2); ctx.arc(-19, 0, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      for (let i = cState.rings.length - 1; i >= 0; i--) {
+        const ring = cState.rings[i]; ring.r += dt * 250; ring.a -= dt * 0.85;
+        if (ring.a <= 0 || ring.r >= ring.maxR) { cState.rings.splice(i, 1); continue; }
+        ctx.save(); ctx.strokeStyle = ring.color; ctx.globalAlpha = ring.a; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      for (let i = cState.particles.length - 1; i >= 0; i--) {
+        const p = cState.particles[i];
+        if (p.kind === "burst") {
+          p.life += dt; if (p.life >= p.maxLife) { cState.particles.splice(i, 1); continue; }
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94;
+          ctx.save(); ctx.globalAlpha = (1 - p.life / p.maxLife) * p.alpha; ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        } else {
+          p.x += p.vx * dt; p.y += (p.vy - Math.min(240, Math.abs(diff) * 0.6)) * dt;
+          if (p.y < -15) { p.y = h + 10; p.x = Math.random() * w; }
+          if (p.x < -10) p.x = w + 10; if (p.x > w + 10) p.x = -10;
+          ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      }
+      ctx.restore();
+      requestAnimationFrame(renderOcean);
+    }
+    requestAnimationFrame(renderOcean);
+
+    // Game State & UI Controller
+    let stats = loadStats();
+    let mode = "daily", pace = "standard", selectedArchive = getUtcDateKey(-1), selectedTheme = "science";
+    let prompts = [], roundIdx = 0, results = [], score = 0, depth = 0, hearts = 3;
+    let phase = "TITLE", previewLeft = 3, timeLeft = 25, maxTime = 25, typoFix = null;
+    let timerHandle = null, previewHandle = null;
+
+    const $ = id => document.getElementById(id);
+
+    function renderStatsBar() {
+      $("stat-best").textContent = `Best ${stats.bestDepth.toLocaleString()}m`;
+      $("stat-streak").textContent = `${stats.dailyStreak}d Streak`;
+      $("stat-dives").textContent = `${stats.totalDives} Dives`;
+    }
+
+    function renderModePanel() {
+      const panel = $("mode-panel");
+      const btn = $("btn-start");
+      const today = getUtcDateKey();
+      if (mode === "daily") {
+        const done = stats.completedDaily[today];
+        panel.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;margin-bottom:8px;"><span>Global UTC ${today}</span><span id="utc-cd" class="mono" style="color:#22d3ee;">Next reset in ${getCountdownStr()}</span></div>
+          <p style="margin:0 0 8px;">7 worldwide prompts · 25s timer. Every point sinks <strong style="color:#22d3ee;">10m</strong> toward the <strong style="color:#facc15;">7,000m</strong> Hadal Trench.</p>
+          <div style="font-size:12px;color:${done ? '#a5f3fc' : '#94a3b8'};">${done ? `Today logged: ${done.depth.toLocaleString()}m · ${done.score}/700 pts` : "Plankton 10 · Too Clever 15 · Schooler 30 · Rare 60 · Deep Cut 85 · Krillion 100"}</div>`;
+        btn.textContent = done ? "Replay Today's Daily Dive" : "Start Daily Dive";
+      } else if (mode === "endless") {
+        panel.innerHTML = `<p style="margin:0 0 10px;">Unlimited randomized prompts with <strong style="color:#fda4af;">3 Hull Hearts</strong>. Landing a <strong style="color:#fde047;">One in a Krillion</strong> repairs +1 heart.</p>
+          <div class="chip-grid"><span style="font-size:12px;color:#94a3b8;align-self:center;">Timer:</span>
+          ${[["standard","Standard 25s"],["blitz","Blitz 15s"],["zen","Zen ∞"]].map(([id,lbl]) => `<button type="button" class="chip ${pace===id?'active':''}" onclick="setPace('${id}')">${lbl}</button>`).join("")}</div>`;
+        btn.textContent = "Start Unlimited Dive";
+      } else if (mode === "archive") {
+        const dates = Array.from({ length: 14 }, (_, i) => getUtcDateKey(-(i + 1)));
+        panel.innerHTML = `<div style="font-size:12px;color:#94a3b8;">Replay past 14 UTC Daily Challenges:</div>
+          <div class="chip-grid">${dates.map(d => `<button type="button" class="chip mono ${selectedArchive===d?'active':''}" onclick="setArchive('${d}')">${d.slice(5)}</button>`).join("")}</div>`;
+        btn.textContent = `Dive Archive (${selectedArchive.slice(5)})`;
+      } else {
+        panel.innerHTML = `<div class="chip-grid" style="margin-top:0;">${THEME_PACKS.map(p => `<button type="button" class="chip ${selectedTheme===p.id?'active':''}" onclick="setTheme('${p.id}')">${p.name}</button>`).join("")}</div>`;
+        const p = THEME_PACKS.find(x => x.id === selectedTheme);
+        btn.textContent = `Start ${p ? p.name : "Themed"} Dive`;
+      }
+    }
+
+    window.setPace = p => { pace = p; renderModePanel(); };
+    window.setArchive = d => { selectedArchive = d; renderModePanel(); };
+    window.setTheme = t => { selectedTheme = t; renderModePanel(); };
+
+    setInterval(() => {
+      const el = document.getElementById("utc-cd");
+      if (el) el.textContent = "Next reset in " + getCountdownStr();
+    }, 1000);
+
+    function initGaugeMarkers() {
+      const maxScale = mode === "themed" ? 5000 : 7000;
+      $("dg-markers").innerHTML = OCEAN_ZONES.map(z => {
+        const pct = Math.min(97, (z.minDepth / maxScale) * 100);
+        const reached = depth >= z.minDepth;
+        return `<div class="gauge-marker" style="top:${pct}%;">
+          <div style="line-height:1.15;padding-right:4px;">
+            <div style="font-size:11px;font-weight:600;color:${reached ? '#e2e8f0' : '#64748b'};">${z.name}</div>
+            <div class="mono" style="font-size:10px;color:#64748b;">${z.minDepth.toLocaleString()}m</div>
+          </div>
+          <span style="width:14px;height:2px;background:${reached ? z.accentHex : 'rgba(148,163,184,0.28)'};border-radius:9px;margin-right:4px;"></span>
+        </div>`;
+      }).join("");
+    }
+
+    function updateDepthUI(lastGain = 0) {
+      const zone = getZoneForDepth(depth);
+      const maxScale = mode === "daily" || mode === "archive" ? 7000 : mode === "themed" ? 5000 : Math.max(7000, Math.ceil((depth + 1000) / 1000) * 1000);
+      const pct = Math.max(0, Math.min(100, (depth / maxScale) * 100));
+
+      $("hud-depth").textContent = `${depth.toLocaleString()}m`;
+      $("hud-score").textContent = String(score);
+      $("hud-zone").textContent = zone.name;
+      $("hud-zone").style.color = zone.accentHex;
+
+      $("dg-depth").textContent = `${depth.toLocaleString()}m`;
+      $("dg-fill").style.height = `${pct}%`;
+      $("dg-needle").style.top = `${pct}%`;
+      $("dg-dot").style.background = zone.accentHex;
+      $("dg-zone").textContent = zone.name;
+      $("dg-zone").style.color = zone.accentHex;
+      $("dg-sub").textContent = zone.subtitle;
+
+      const gainEl = $("dg-gain");
+      if (lastGain > 0) { gainEl.textContent = `+${lastGain}m`; gainEl.classList.remove("hidden"); }
+      else gainEl.classList.add("hidden");
+
+      $("mg-zone").textContent = zone.name;
+      $("mg-zone").style.color = zone.accentHex;
+      $("mg-depth").textContent = `${depth.toLocaleString()}m / ${maxScale.toLocaleString()}m`;
+      $("mg-fill").style.width = `${pct}%`;
+
+      initGaugeMarkers();
+      targetDepth = depth;
+    }
+
+    function updateProgressHUD() {
+      if (mode === "endless") {
+        $("hud-progress-text").textContent = `Prompt #${roundIdx + 1} · ${"❤️".repeat(hearts)}${"🖤".repeat(3 - hearts)}`;
+      } else {
+        $("hud-progress-text").textContent = `${roundIdx + 1} / ${prompts.length}`;
+      }
+    }
+
+    function showCard(name) {
+      ["card-preview", "card-active", "card-result"].forEach(id => $(id).classList.add("hidden"));
+      $(name).classList.remove("hidden");
+    }
+
+    function beginPreview() {
+      clearInterval(previewHandle); clearInterval(timerHandle);
+      phase = "PREVIEW"; previewLeft = 3; typoFix = null;
+      const p = prompts[roundIdx];
+      $("prev-meta").textContent = `${p.category} · Input opens in 3s`;
+      $("prev-prompt").textContent = p.prompt;
+      updateProgressHUD();
+      showCard("card-preview");
+      tone(580, 0.28, "sine", 0.06);
+      previewHandle = setInterval(() => {
+        previewLeft--;
+        if (previewLeft <= 0) { clearInterval(previewHandle); beginActive(); }
+        else $("prev-meta").textContent = `${p.category} · Input opens in ${previewLeft}s`;
+      }, 1000);
+    }
+
+    function beginActive() {
+      clearInterval(previewHandle); clearInterval(timerHandle);
+      phase = "ACTIVE";
+      const p = prompts[roundIdx];
+      const activePace = mode === "daily" || mode === "archive" ? "standard" : pace;
+      maxTime = activePace === "blitz" ? 15 : activePace === "zen" ? 0 : 25;
+      timeLeft = maxTime;
+
+      $("act-cat").textContent = p.category;
+      $("act-prompt").textContent = p.prompt;
+      $("answer-input").value = "";
+      $("act-feedback").textContent = "Rarer answers drop up to 1,000m (100 pts)";
+      $("act-feedback").style.color = "#94a3b8";
+      $("act-timer").textContent = maxTime === 0 ? "∞" : `${maxTime}s`;
+      $("act-timer").style.borderColor = "#22d3ee";
+      showCard("card-active");
+      setTimeout(() => $("answer-input").focus(), 20);
+
+      if (maxTime > 0) {
+        timerHandle = setInterval(() => {
+          timeLeft -= 0.2;
+          const s = Math.max(0, Math.ceil(timeLeft));
+          $("act-timer").textContent = `${s}s`;
+          $("act-timer").style.borderColor = s <= 5 ? "#fb7185" : "#22d3ee";
+          if (timeLeft <= 0) {
+            clearInterval(timerHandle);
+            finalizeRound({ valid: false, timedOut: true, skipped: false, canonical: "", score: 0, tier: "Missed", fact: `Time expired! Try "${p.abyssalExample}" next time.` });
+          }
+        }, 200);
+      }
+    }
+
+    function finalizeRound(res) {
+      clearInterval(timerHandle); clearInterval(previewHandle);
+      phase = "RESULT";
+      const p = prompts[roundIdx];
+      const meters = res.score * 10;
+      score += res.score; depth += meters;
+      if (!res.valid && mode === "endless") hearts = Math.max(0, hearts - 1);
+      if (res.valid && mode === "endless" && res.tier === "One in a Krillion") hearts = Math.min(3, hearts + 1);
+
+      results.push({ ...res, meters, prompt: p.prompt });
+      updateDepthUI(meters);
+      updateProgressHUD();
+
+      const ts = TIER_STYLES[res.tier] || TIER_STYLES.Missed;
+      playTierSound(res.score);
+      if (res.valid) triggerBurst(ts.particle, res.score >= 100 ? 1 : res.score >= 60 ? 0.7 : 0.4);
+
+      $("res-tier").innerHTML = `<span style="color:${ts.color};">${ts.emoji} ${res.tier}</span>`;
+      $("res-title").textContent = res.valid ? res.canonical : res.timedOut ? "Time's Up" : "Skipped";
+      $("res-meters").textContent = `+${meters.toLocaleString()}m`;
+      $("res-pts").textContent = `+${res.score} pts`;
+      $("res-meter-bar").style.width = res.valid ? `${Math.max(8, res.score)}%` : "0%";
+      $("res-fact").textContent = res.fact || "";
+      $("res-surf").textContent = p.surfaceExample;
+      $("res-kril").textContent = p.abyssalExample;
+
+      const isLast = mode === "endless" ? hearts <= 0 : roundIdx + 1 >= prompts.length;
+      $("btn-next").textContent = isLast ? "View Dive Summary" : "Next Prompt";
+      showCard("card-result");
+    }
+
+    async function submitAnswer(e) {
+      e.preventDefault();
+      if (phase !== "ACTIVE") return;
+      const val = $("answer-input").value.trim();
+      if (!val) return;
+      const p = prompts[roundIdx];
+      const local = evaluateLocal(p, val);
+      if (local.matched && local.entry) {
+        finalizeRound({ valid: true, canonical: local.entry.name, score: local.entry.score, tier: local.entry.tier, fact: local.entry.fact || `${local.entry.name} scored ${local.entry.tier}!` });
+        return;
+      }
+      if (local.suggestion) {
+        typoFix = local.suggestion;
+        $("act-feedback").innerHTML = `<button type="button" onclick="applyTypo()" style="min-height:28px;padding:3px 9px;background:rgba(250,204,21,0.16);border-color:rgba(250,204,21,0.45);color:#fef08a;">Did you mean <strong>${local.suggestion}</strong>? (Tab)</button>`;
+        return;
+      }
+      // Optional backend fallback if hosted with server.ts
+      $("btn-submit").disabled = true; $("btn-submit").textContent = "...";
+      try {
+        const resp = await fetch("/api/evaluate", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: p.prompt, categoryHint: p.category, answer: val })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.valid) {
+            $("btn-submit").disabled = false; $("btn-submit").textContent = "Submit";
+            finalizeRound({ valid: true, canonical: data.canonical, score: data.score, tier: data.tier, fact: data.fact });
+            return;
+          }
+        }
+      } catch {}
+      $("btn-submit").disabled = false; $("btn-submit").textContent = "Submit";
+      $("act-feedback").textContent = "Not recognized — try another answer!";
+      $("act-feedback").style.color = "#fda4af";
+      $("answer-input").classList.add("shake");
+      setTimeout(() => $("answer-input").classList.remove("shake"), 180);
+      playTierSound(0);
+    }
+
+    window.applyTypo = () => { if (typoFix) { $("answer-input").value = typoFix; typoFix = null; $("answer-input").focus(); } };
+
+    function startDive() {
+      subDockedLeft = false;
+      roundIdx = 0; results = []; score = 0; depth = 0; hearts = 3;
+      if (mode === "daily") prompts = getDailyPrompts(getUtcDateKey());
+      else if (mode === "archive") prompts = getDailyPrompts(selectedArchive);
+      else if (mode === "themed") prompts = getThemedPrompts(selectedTheme);
+      else prompts = [...PROMPT_BANK].sort(() => Math.random() - 0.5);
+
+      $("screen-title").classList.add("hidden");
+      $("screen-game").classList.remove("hidden");
+      $("desktop-gauge").classList.remove("hidden");
+      $("mobile-gauge").classList.add("active");
+      $("modal-summary").classList.add("hidden");
+      updateDepthUI(0);
+      beginPreview();
+    }
+
+    function finishDive() {
+      phase = "SUMMARY";
+      const today = getUtcDateKey();
+      stats.bestDepth = Math.max(stats.bestDepth, depth);
+      stats.bestScore = Math.max(stats.bestScore, score);
+      stats.totalDives += 1;
+      if (mode === "daily") {
+        if (stats.lastDailyDate !== today) {
+          stats.dailyStreak = stats.lastDailyDate === getUtcDateKey(-1) ? stats.dailyStreak + 1 : 1;
+          stats.lastDailyDate = today;
+        }
+        stats.completedDaily[today] = { score, depth };
+      }
+      results.filter(r => r.valid && r.score >= 85).forEach(r => {
+        if (!stats.rareVault.some(v => v.answer === r.canonical)) {
+          stats.rareVault.unshift({ answer: r.canonical, prompt: r.prompt, score: r.score, tier: r.tier });
+        }
+      });
+      stats.rareVault = stats.rareVault.slice(0, 30);
+      stats.recentDives.unshift({ mode, depth, score, date: today });
+      stats.recentDives = stats.recentDives.slice(0, 12);
+      saveStats(stats); renderStatsBar();
+
+      const z = getZoneForDepth(depth);
+      $("sum-sub").textContent = `${mode.toUpperCase()} COMPLETE · ${z.name}`;
+      $("sum-depth").textContent = `${depth.toLocaleString()}m`;
+      $("sum-score").textContent = String(score);
+      $("sum-body").innerHTML = results.map(r => {
+        const ts = TIER_STYLES[r.tier] || TIER_STYLES.Missed;
+        return `<div class="row-item">
+          <div style="min-width:0;"><div style="font-size:11.5px;color:#94a3b8;">${r.prompt}</div><div style="font-weight:700;color:#fff;">${r.valid ? r.canonical : (r.timedOut ? "Timed out" : "Skipped")}</div></div>
+          <div style="text-align:right;flex-shrink:0;"><div style="font-size:12px;font-weight:700;color:${ts.color};">${ts.emoji} ${r.tier}</div><div class="mono" style="font-size:11.5px;color:#cbd5e1;">+${r.meters}m</div></div>
+        </div>`;
+      }).join("");
+      $("modal-summary").classList.remove("hidden");
+    }
+
+    function returnToSurface() {
+      clearInterval(previewHandle); clearInterval(timerHandle);
+      phase = "TITLE"; subDockedLeft = true; targetDepth = 160;
+      $("screen-game").classList.add("hidden");
+      $("desktop-gauge").classList.add("hidden");
+      $("mobile-gauge").classList.remove("active");
+      $("modal-summary").classList.add("hidden");
+      $("screen-title").classList.remove("hidden");
+      renderModePanel();
+    }
+
+    // Event Bindings
+    document.querySelectorAll(".mode-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        renderModePanel();
+      });
+    });
+    $("btn-start").addEventListener("click", startDive);
+    $("btn-skip-preview").addEventListener("click", beginActive);
+    $("answer-form").addEventListener("submit", submitAnswer);
+    $("answer-input").addEventListener("keydown", e => { if (e.key === "Tab" && typoFix) { e.preventDefault(); window.applyTypo(); } });
+    $("btn-skip-round").addEventListener("click", () => finalizeRound({ valid: false, timedOut: false, skipped: true, canonical: "", score: 0, tier: "Missed", fact: `Skipped. "${prompts[roundIdx].abyssalExample}" was a One in a Krillion answer.` }));
+    $("btn-next").addEventListener("click", () => {
+      const done = mode === "endless" ? hearts <= 0 : roundIdx + 1 >= prompts.length;
+      if (done) finishDive();
+      else { roundIdx++; if (mode === "endless" && roundIdx >= prompts.length) prompts.push(...PROMPT_BANK); beginPreview(); }
+    });
+    $("btn-quit").addEventListener("click", returnToSurface);
+    $("btn-sum-surface").addEventListener("click", returnToSurface);
+    $("btn-sum-again").addEventListener("click", startDive);
+    $("btn-share").addEventListener("click", async () => {
+      const text = `ANGEL FISH · ${mode.toUpperCase()}\n🌊 ${depth.toLocaleString()}m (${getZoneForDepth(depth).name})\n⚡ ${score} pts\n${results.map(r => (TIER_STYLES[r.tier]||TIER_STYLES.Missed).emoji).join(" ")}`;
+      try { await navigator.clipboard.writeText(text); $("btn-share").textContent = "Copied!"; setTimeout(() => $("btn-share").textContent = "Share", 1800); } catch {}
+    });
+    function toggleMute() {
+      muted = !muted;
+      $("btn-mute-title").textContent = muted ? "Sound: Off" : "Sound: On";
+      $("btn-mute-game").textContent = muted ? "Sound: Off" : "Sound: On";
+    }
+    $("btn-mute-title").addEventListener("click", toggleMute);
+    $("btn-mute-game").addEventListener("click", toggleMute);
+    $("btn-logbook").addEventListener("click", () => {
+      $("logbook-body").innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;">
+          <div style="padding:12px;background:#040b14;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Best Depth</div><div class="mono" style="font-size:18px;font-weight:700;color:#22d3ee;">${stats.bestDepth.toLocaleString()}m</div></div>
+          <div style="padding:12px;background:#040b14;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Streak</div><div class="mono" style="font-size:18px;font-weight:700;color:#facc15;">${stats.dailyStreak}d</div></div>
+          <div style="padding:12px;background:#040b14;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Dives</div><div class="mono" style="font-size:18px;font-weight:700;color:#fff;">${stats.totalDives}</div></div>
+        </div>
+        <h3 class="font-display" style="font-size:14px;margin:0 0 8px;">Deep Cut &amp; Krillion Vault</h3>
+        ${stats.rareVault.length === 0 ? '<p style="font-size:13px;color:#94a3b8;">Score Deep Cut (85) or One in a Krillion (100) answers to save them here.</p>' :
+          stats.rareVault.map(v => `<div class="row-item"><div><strong style="color:#fff;">${v.answer}</strong><div style="font-size:11.5px;color:#94a3b8;">${v.prompt}</div></div><span class="mono" style="color:#facc15;font-weight:700;">${v.score} pts</span></div>`).join("")}
+      `;
+      $("modal-logbook").classList.remove("hidden");
+    });
+    $("btn-close-logbook").addEventListener("click", () => $("modal-logbook").classList.add("hidden"));
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        if (!$("modal-logbook").classList.contains("hidden")) $("modal-logbook").classList.add("hidden");
+        else if (phase !== "TITLE") returnToSurface();
+      } else if (e.key === "Enter" && phase === "PREVIEW") { e.preventDefault(); beginActive(); }
+    });
+
+    renderStatsBar();
+    renderModePanel();
+  </script>
+</body>
+</html>

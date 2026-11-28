@@ -56,7 +56,7 @@ export function SummaryModal({
 
   const handleShare = async () => {
     const line = [
-      `PELAGIA · ${mode === "daily" ? "Daily Dive" : mode === "archive" ? "Archive Dive" : mode === "themed" ? "Themed Dive" : "Unlimited Dive"}`,
+      `ANGEL FISH · ${mode === "daily" ? "Daily Dive" : mode === "archive" ? "Archive Dive" : mode === "themed" ? "Themed Dive" : "Unlimited Dive"}`,
       `🌊 ${totalDepth.toLocaleString()}m (${zone.name})`,
       `⚡ ${totalScore}${maxPossible ? `/${maxPossible}` : ""} pts`,
       results.map((r) => getTierColor(r.tier).emoji).join(" "),
