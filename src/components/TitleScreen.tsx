@@ -146,7 +146,7 @@ export function TitleScreen({
           </button>
 
           <a
-            href="/angelfish.html"
+            href="./angelfish.html"
             download="angelfish.html"
             title="Download standalone HTML website version"
             className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-[#081A2D]/92 border border-sky-400/25 text-xs font-medium text-slate-200 hover:border-cyan-300/50 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
