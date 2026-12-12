@@ -55,9 +55,41 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function signInWithGoogle() {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+export interface SignInResult {
+  user: import("firebase/auth").User | null;
+  errorMessage?: string;
+}
+
+export async function signInWithGoogle(): Promise<SignInResult> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return { user: result.user };
+  } catch (error: unknown) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      return { user: null };
+    }
+    if (code === "auth/popup-blocked") {
+      return {
+        user: null,
+        errorMessage: "Sign-in popup was blocked by your browser. Please allow popups for this site and try again.",
+      };
+    }
+    if (code === "auth/unauthorized-domain") {
+      return {
+        user: null,
+        errorMessage: "This domain is not yet authorized for Google Sign-In in Firebase Auth settings.",
+      };
+    }
+    return {
+      user: null,
+      errorMessage: "Could not complete Google Sign-In. Please try again.",
+    };
+  }
 }
 
 export async function signOutUser() {

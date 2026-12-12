@@ -44,7 +44,7 @@ interface SocialModalProps {
   localStats: SavedStats;
   friendLinks: FriendLink[];
   challenges: ChallengeInvite[];
-  onSignIn: () => Promise<void>;
+  onSignIn: () => Promise<string | null>;
   onSignOut: () => Promise<void>;
   onProfileUpdated: (profile: UserProfile) => void;
   onAcceptChallenge: (challenge: ChallengeInvite) => void;
@@ -77,6 +77,20 @@ export function SocialModal({
   const [friendCodeInput, setFriendCodeInput] = useState("");
   const [friendMsg, setFriendMsg] = useState<string | null>(null);
   const [sendingFriend, setSendingFriend] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const handleSignInClick = async () => {
+    if (isSigningIn) return;
+    setIsSigningIn(true);
+    setAuthError(null);
+    try {
+      const errMsg = await onSignIn();
+      if (errMsg) setAuthError(errMsg);
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
 
   useEffect(() => {
     if (profile) {
@@ -272,21 +286,25 @@ export function SocialModal({
           {tab === "profile" && (
             <div className="space-y-5">
               {!authUser || !profile ? (
-                <div className="p-5 rounded-xl bg-[#040B14] border border-cyan-400/25 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div>
-                    <h3 className="font-display text-base text-white">Sync Diver Profile</h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Sign in with Google to save streaks, unlock global leaderboards, add friends, and send challenges.
-                    </p>
+                <div className="p-5 rounded-xl bg-[#040B14] border border-cyan-400/25 flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-display text-base text-white">Sync Diver Profile</h3>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Sign in with Google to save streaks, unlock global leaderboards, add friends, and send challenges.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isSigningIn}
+                      onClick={() => void handleSignInClick()}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-60 text-[#04101E] font-display text-xs font-bold shrink-0 cursor-pointer"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      <span>{isSigningIn ? "Signing In..." : "Sign In with Google"}</span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void onSignIn()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-cyan-400 hover:bg-cyan-300 text-[#04101E] font-display text-xs font-bold shrink-0 cursor-pointer"
-                  >
-                    <LogIn className="w-4 h-4" />
-                    <span>Sign In with Google</span>
-                  </button>
+                  {authError && <p className="text-xs text-rose-300 font-medium">{authError}</p>}
                 </div>
               ) : (
                 <form onSubmit={handleSaveProfile} className="p-4 rounded-xl bg-[#040B14] border border-white/10 space-y-4">
@@ -396,11 +414,13 @@ export function SocialModal({
                   <p className="text-sm text-slate-300">Sign in with Google to add friends via Friend Code.</p>
                   <button
                     type="button"
-                    onClick={() => void onSignIn()}
-                    className="px-4 py-2.5 min-h-[42px] rounded-xl bg-cyan-400 text-[#04101E] font-display text-xs font-bold cursor-pointer"
+                    disabled={isSigningIn}
+                    onClick={() => void handleSignInClick()}
+                    className="px-4 py-2.5 min-h-[42px] rounded-xl bg-cyan-400 disabled:opacity-60 text-[#04101E] font-display text-xs font-bold cursor-pointer"
                   >
-                    Sign In with Google
+                    {isSigningIn ? "Signing In..." : "Sign In with Google"}
                   </button>
+                  {authError && <p className="text-xs text-rose-300 font-medium">{authError}</p>}
                 </div>
               ) : (
                 <>

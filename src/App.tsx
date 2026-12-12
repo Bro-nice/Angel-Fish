@@ -723,7 +723,8 @@ export default function App() {
           friendLinks={friendLinks}
           challenges={challenges}
           onSignIn={async () => {
-            await signInWithGoogle();
+            const { errorMessage } = await signInWithGoogle();
+            return errorMessage ?? null;
           }}
           onSignOut={async () => {
             await signOutUser();
